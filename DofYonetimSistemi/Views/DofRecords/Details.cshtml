@@ -59,6 +59,24 @@
                     }
                 </div>
             </div>
+
+            <div class="card shadow-sm mt-4">
+                <div class="card-header fw-semibold">Departman Atama Geçmişi</div>
+                <div class="card-body">
+                    @if (!Model.DepartmentAssignments.Any())
+                    {
+                        <p class="text-muted mb-0">Henüz departman yöneticisi ataması yapılmadı.</p>
+                    }
+                    @foreach (var assignment in Model.DepartmentAssignments.OrderByDescending(x => x.AssignedAt))
+                    {
+                        <div class="border-start border-3 border-success ps-3 mb-3">
+                            <div class="fw-semibold">@assignment.AssignedManager.FullName</div>
+                            <div>@assignment.Note</div>
+                            <small class="text-muted">Atayan: @assignment.AssignedByUser.FullName · @assignment.AssignedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small>
+                        </div>
+                    }
+                </div>
+            </div>
         </div>
 
         <div class="col-lg-4">
@@ -86,6 +104,30 @@
             else
             {
                 <div class="alert alert-secondary">Bu kayıt kalite onayı aşamasında değildir.</div>
+            }
+            @if (Model.Status == DofStatus.DepartmentAssignmentPending)
+            {
+                <div class="card shadow-sm border-success mt-4">
+                    <div class="card-header fw-semibold">Departman Yöneticisi Ata</div>
+                    <div class="card-body">
+                        <form asp-action="AssignDepartmentManager" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="DofRecordId" value="@Model.Id" />
+                            <div class="mb-3">
+                                <label class="form-label">İlgili Yönetici</label>
+                                <select name="AssignedManagerId" asp-items="ViewBag.DepartmentManagers" class="form-select" required>
+                                    <option value="">Yönetici seçiniz</option>
+                                </select>
+                                <div class="form-text">Yalnızca ilgili departmandaki aktif kullanıcılar listelenir.</div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Atama Açıklaması</label>
+                                <textarea name="Note" class="form-control" rows="4" maxlength="1000" required placeholder="Yönlendirme notunu yazınız"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-success w-100">Yöneticiye Ata</button>
+                        </form>
+                    </div>
+                </div>
             }
             <div class="card shadow-sm mt-4">
                 <div class="card-body">

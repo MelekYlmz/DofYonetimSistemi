@@ -22,6 +22,44 @@ namespace DofYonetimSistemi.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("DofYonetimSistemi.Models.Dof.DofDepartmentAssignment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AssignedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("AssignedByUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("AssignedManagerId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("DofRecordId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignedByUserId");
+
+                    b.HasIndex("AssignedManagerId");
+
+                    b.HasIndex("DofRecordId");
+
+                    b.ToTable("DofDepartmentAssignments");
+                });
+
             modelBuilder.Entity("DofYonetimSistemi.Models.Dof.DofQualityApproval", b =>
                 {
                     b.Property<int>("Id")
@@ -659,6 +697,33 @@ namespace DofYonetimSistemi.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("DofYonetimSistemi.Models.Dof.DofDepartmentAssignment", b =>
+                {
+                    b.HasOne("DofYonetimSistemi.Models.Identity.ApplicationUser", "AssignedByUser")
+                        .WithMany()
+                        .HasForeignKey("AssignedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DofYonetimSistemi.Models.Identity.ApplicationUser", "AssignedManager")
+                        .WithMany()
+                        .HasForeignKey("AssignedManagerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DofYonetimSistemi.Models.Dof.DofRecord", "DofRecord")
+                        .WithMany("DepartmentAssignments")
+                        .HasForeignKey("DofRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AssignedByUser");
+
+                    b.Navigation("AssignedManager");
+
+                    b.Navigation("DofRecord");
+                });
+
             modelBuilder.Entity("DofYonetimSistemi.Models.Dof.DofQualityApproval", b =>
                 {
                     b.HasOne("DofYonetimSistemi.Models.Identity.ApplicationUser", "DecidedByUser")
@@ -887,6 +952,8 @@ namespace DofYonetimSistemi.Migrations
 
             modelBuilder.Entity("DofYonetimSistemi.Models.Dof.DofRecord", b =>
                 {
+                    b.Navigation("DepartmentAssignments");
+
                     b.Navigation("QualityApprovals");
                 });
 

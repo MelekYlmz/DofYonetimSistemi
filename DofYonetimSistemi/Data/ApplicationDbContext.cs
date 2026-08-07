@@ -38,6 +38,7 @@ namespace DofYonetimSistemi.Data
 
         public DbSet<DofRecord> DofRecords { get; set; } = null!;
         public DbSet<DofQualityApproval> DofQualityApprovals { get; set; } = null!;
+        public DbSet<DofDepartmentAssignment> DofDepartmentAssignments { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -169,40 +170,6 @@ namespace DofYonetimSistemi.Data
                 .HasForeignKey(x => x.CreatedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            modelBuilder.Entity<DofRecord>()
-                .HasIndex(x => x.DofNumber)
-                .IsUnique();
-
-            modelBuilder.Entity<DofRecord>()
-                .HasOne(x => x.Company)
-                .WithMany()
-                .HasForeignKey(x => x.CompanyId)
-                .OnDelete(DeleteBehavior.Restrict);
-
-            modelBuilder.Entity<DofRecord>()
-                .HasOne(x => x.Factory)
-                .WithMany()
-                .HasForeignKey(x => x.FactoryId)
-                .OnDelete(DeleteBehavior.Restrict);
-
-            modelBuilder.Entity<DofRecord>()
-                .HasOne(x => x.ProductionSite)
-                .WithMany()
-                .HasForeignKey(x => x.ProductionSiteId)
-                .OnDelete(DeleteBehavior.Restrict);
-
-            modelBuilder.Entity<DofRecord>()
-                .HasOne(x => x.Department)
-                .WithMany()
-                .HasForeignKey(x => x.DepartmentId)
-                .OnDelete(DeleteBehavior.Restrict);
-
-            modelBuilder.Entity<DofRecord>()
-                .HasOne(x => x.CreatedByUser)
-                .WithMany()
-                .HasForeignKey(x => x.CreatedByUserId)
-                .OnDelete(DeleteBehavior.Restrict);
-
             modelBuilder.Entity<DofQualityApproval>()
                 .HasOne(x => x.DofRecord)
                 .WithMany(x => x.QualityApprovals)
@@ -213,6 +180,24 @@ namespace DofYonetimSistemi.Data
                 .HasOne(x => x.DecidedByUser)
                 .WithMany()
                 .HasForeignKey(x => x.DecidedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<DofDepartmentAssignment>()
+                .HasOne(x => x.DofRecord)
+                .WithMany(x => x.DepartmentAssignments)
+                .HasForeignKey(x => x.DofRecordId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<DofDepartmentAssignment>()
+                .HasOne(x => x.AssignedManager)
+                .WithMany()
+                .HasForeignKey(x => x.AssignedManagerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<DofDepartmentAssignment>()
+                .HasOne(x => x.AssignedByUser)
+                .WithMany()
+                .HasForeignKey(x => x.AssignedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
 

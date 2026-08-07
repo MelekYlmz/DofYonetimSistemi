@@ -56,7 +56,18 @@ namespace DofYonetimSistemi.Controllers
                 .Include(x => x.ProductionSite).Include(x => x.Department)
                 .Include(x => x.CreatedByUser)
                 .Include(x => x.QualityApprovals).ThenInclude(x => x.DecidedByUser)
+                .Include(x => x.DepartmentAssignments).ThenInclude(x => x.AssignedManager)
+                .Include(x => x.DepartmentAssignments).ThenInclude(x => x.AssignedByUser)
                 .FirstOrDefaultAsync(x => x.Id == id);
+
+            if (record != null && record.Status == DofStatus.DepartmentAssignmentPending)
+            {
+                ViewBag.DepartmentManagers = await _context.Users.AsNoTracking()
+                    .Where(x => x.IsActive && x.DepartmentId == record.DepartmentId)
+                    .OrderBy(x => x.FirstName).ThenBy(x => x.LastName)
+                    .Select(x => new SelectListItem(x.FirstName + " " + x.LastName, x.Id))
+                    .ToListAsync();
+            }
 
             return record == null ? NotFound() : View(record);
         }
@@ -100,7 +111,7 @@ namespace DofYonetimSistemi.Controllers
 
             record.Status = model.Decision switch
             {
-                QualityApprovalDecision.Approved => DofStatus.TemporaryActionPending,
+                QualityApprovalDecision.Approved => DofStatus.DepartmentAssignmentPending,
                 QualityApprovalDecision.Rejected => DofStatus.Rejected,
                 QualityApprovalDecision.RevisionRequested => DofStatus.RevisionRequested,
                 _ => record.Status
@@ -118,6 +129,50 @@ namespace DofYonetimSistemi.Controllers
 
             await _context.SaveChangesAsync();
             TempData["SuccessMessage"] = $"{record.DofNumber} için kalite kararı kaydedildi.";
+            return RedirectToAction(nameof(Details), new { id = record.Id });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AssignDepartmentManager(DepartmentAssignmentViewModel model)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+            if (currentUser == null || !currentUser.IsActive)
+                return Forbid();
+
+            var record = await _context.DofRecords.FirstOrDefaultAsync(x => x.Id == model.DofRecordId);
+            if (record == null)
+                return NotFound();
+
+            if (record.Status != DofStatus.DepartmentAssignmentPending)
+                ModelState.AddModelError(string.Empty, "Bu DÖF departman ataması aşamasında değildir.");
+
+            var manager = await _context.Users.FirstOrDefaultAsync(x =>
+                x.Id == model.AssignedManagerId && x.IsActive && x.DepartmentId == record.DepartmentId);
+            if (manager == null)
+                ModelState.AddModelError(nameof(model.AssignedManagerId), "Seçilen kullanıcı ilgili departmanda aktif değildir.");
+
+            if (!ModelState.IsValid)
+            {
+                TempData["ErrorMessage"] = string.Join(" ", ModelState.Values
+                    .SelectMany(x => x.Errors).Select(x => x.ErrorMessage));
+                return RedirectToAction(nameof(Details), new { id = record.Id });
+            }
+
+            _context.DofDepartmentAssignments.Add(new DofDepartmentAssignment
+            {
+                DofRecordId = record.Id,
+                AssignedManagerId = manager!.Id,
+                AssignedByUserId = currentUser.Id,
+                Note = model.Note.Trim(),
+                AssignedAt = DateTime.UtcNow
+            });
+
+            record.Status = DofStatus.TemporaryActionPending;
+            record.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = $"{record.DofNumber}, {manager.FullName} kullanıcısına atandı.";
             return RedirectToAction(nameof(Details), new { id = record.Id });
         }
 

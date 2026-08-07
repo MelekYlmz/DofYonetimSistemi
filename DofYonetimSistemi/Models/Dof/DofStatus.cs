@@ -16,6 +16,9 @@ namespace DofYonetimSistemi.Models.Dof
         [Display(Name = "Reddedildi")]
         Rejected = 4,
 
+        [Display(Name = "Departman Ataması Bekliyor")]
+        DepartmentAssignmentPending = 12,
+
         [Display(Name = "Geçici Önlem Bekliyor")]
         TemporaryActionPending = 5,
 

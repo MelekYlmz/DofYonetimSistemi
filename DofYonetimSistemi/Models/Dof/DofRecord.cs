@@ -68,5 +68,6 @@ namespace DofYonetimSistemi.Models.Dof
         public DateTime? UpdatedAt { get; set; }
 
         public ICollection<DofQualityApproval> QualityApprovals { get; set; } = new List<DofQualityApproval>();
+        public ICollection<DofDepartmentAssignment> DepartmentAssignments { get; set; } = new List<DofDepartmentAssignment>();
     }
 }
