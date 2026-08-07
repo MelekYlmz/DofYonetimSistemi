@@ -1,0 +1,70 @@
+﻿@{
+    ViewData["Title"] = "DÖF Yönetim Sistemi";
+}
+
+<div class="dof-landing">
+    <main>
+        <section class="hero-section">
+            <div class="hero-copy">
+                <span class="eyebrow">SÜREKLİ İYİLEŞTİRME, ÖLÇÜLEBİLİR KALİTE</span>
+                <h1>Uygunsuzlukları <em>iyileştirmeye</em> dönüştürün.</h1>
+                <p>Düzeltici ve Önleyici Faaliyetlerinizi tek merkezden yönetin; sorunun kaynağını bulun, aksiyonları takip edin ve kalıcı çözümler üretin.</p>
+                <div class="hero-actions">
+                    <a class="primary-cta" asp-area="Identity" asp-page="/Account/Login">Sisteme Giriş Yap <span>→</span></a>
+                    <a class="secondary-cta" href="#dof-nedir">DÖF nedir?</a>
+                </div>
+                <div class="trust-row">
+                    <span>✓ Şeffaf süreç</span><span>✓ İzlenebilir aksiyonlar</span><span>✓ Kurumsal hafıza</span>
+                </div>
+            </div>
+            <div class="hero-visual" aria-label="DÖF süreç özeti">
+                <div class="visual-glow"></div>
+                <div class="process-card">
+                    <div class="card-top"><span class="mini-logo">D</span><span>Aktif DÖF Süreci</span><b>DOF-2026-000124</b></div>
+                    <h3>Üretim hattında ölçü toleransı sapması</h3>
+                    <div class="progress-line"><i></i></div>
+                    <div class="step-row active"><span>01</span><div><b>Uygunsuzluk bildirimi</b><small>Kayıt oluşturuldu</small></div><strong>✓</strong></div>
+                    <div class="step-row active"><span>02</span><div><b>Kalite değerlendirmesi</b><small>Onaylandı</small></div><strong>✓</strong></div>
+                    <div class="step-row current"><span>03</span><div><b>Aksiyon planı</b><small>Devam ediyor</small></div><strong>→</strong></div>
+                    <div class="step-row"><span>04</span><div><b>Etkinlik kontrolü</b><small>Planlandı</small></div></div>
+                </div>
+                <div class="floating-stat"><span>↗</span><div><b>%86</b><small>Zamanında aksiyon</small></div></div>
+            </div>
+        </section>
+
+        <section id="dof-nedir" class="what-section">
+            <div class="section-heading">
+                <span class="eyebrow">DÖF NEDİR?</span>
+                <h2>Sorunu kapatmak değil,<br /><em>tekrarını önlemek</em>.</h2>
+            </div>
+            <div class="what-copy">
+                <p><strong>DÖF (Düzeltici ve Önleyici Faaliyet)</strong>, ortaya çıkan veya oluşma ihtimali bulunan uygunsuzlukların nedenlerini belirleyerek kalıcı şekilde ortadan kaldırmayı amaçlayan sistematik kalite sürecidir.</p>
+                <p>Sistem; bildirimin açılmasından kalite onayına, aksiyonların uygulanmasından etkinlik kontrolü ve kapanışa kadar tüm adımları kayıt altına alır.</p>
+            </div>
+        </section>
+
+        <section class="benefit-grid">
+            <article><span>01</span><div class="benefit-icon">⌕</div><h3>Kök nedeni bulun</h3><p>Sorunun yalnızca sonucunu değil, tekrarına yol açan gerçek nedenleri analiz edin.</p></article>
+            <article><span>02</span><div class="benefit-icon">✓</div><h3>Aksiyonları yönetin</h3><p>Sorumluları ve hedef tarihleri belirleyin; faaliyetleri kanıtlarıyla takip edin.</p></article>
+            <article><span>03</span><div class="benefit-icon">↗</div><h3>Etkinliği ölçün</h3><p>Uygulanan çözümün işe yarayıp yaramadığını kontrol ederek güvenle kapatın.</p></article>
+            <article><span>04</span><div class="benefit-icon">▦</div><h3>Geçmişi izleyin</h3><p>Kararları, kullanıcıları ve tarihleri kaybedilmez bir kurumsal hafızaya dönüştürün.</p></article>
+        </section>
+
+        <section class="flow-section">
+            <div><span class="eyebrow">TEK MERKEZ, UÇTAN UCA SÜREÇ</span><h2>Her adım kontrol altında.</h2></div>
+            <ol class="flow-list">
+                <li><span>1</span><b>Bildir</b><small>Uygunsuzluğu kaydet</small></li>
+                <li><span>2</span><b>Değerlendir</b><small>Kalite onayını tamamla</small></li>
+                <li><span>3</span><b>Planla</b><small>Kök neden ve aksiyonları belirle</small></li>
+                <li><span>4</span><b>Uygula</b><small>Faaliyetleri kanıtla</small></li>
+                <li><span>5</span><b>Doğrula</b><small>Etkinliği kontrol edip kapat</small></li>
+            </ol>
+        </section>
+    </main>
+
+    <footer class="landing-footer">
+        <div class="brand"><img src="~/images/dof-logo.svg" alt="" /><span><strong>DÖF</strong><small>Yönetim Sistemi</small></span></div>
+        <p>Kaliteyi birlikte, sürekli geliştiriyoruz.</p>
+        <small>© @DateTime.Now.Year DÖF Yönetim Sistemi</small>
+    </footer>
+</div>

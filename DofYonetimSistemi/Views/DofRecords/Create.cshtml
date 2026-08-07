@@ -1,0 +1,49 @@
+﻿@model DofYonetimSistemi.ViewModels.Dof.CreateDofViewModel
+@{
+    ViewData["Title"] = "Yeni DÖF Kaydı";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div><h2 class="mb-1">Yeni DÖF Kaydı</h2><p class="text-muted mb-0">Sorun ve organizasyon bilgilerini eksiksiz giriniz.</p></div>
+        <a asp-action="Index" class="btn btn-outline-secondary">DÖF Listesine Dön</a>
+    </div>
+
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header fw-semibold">Organizasyon Bilgileri</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6"><label asp-for="CompanyId" class="form-label"></label><select asp-for="CompanyId" asp-items="Model.Companies" class="form-select"><option value="">Şirket seçiniz</option></select><span asp-validation-for="CompanyId" class="text-danger"></span></div>
+                    <div class="col-md-6"><label asp-for="FactoryId" class="form-label"></label><select asp-for="FactoryId" asp-items="Model.Factories" class="form-select"><option value="">Fabrika seçiniz</option></select><span asp-validation-for="FactoryId" class="text-danger"></span></div>
+                    <div class="col-md-6"><label asp-for="ProductionSiteId" class="form-label"></label><select asp-for="ProductionSiteId" asp-items="Model.ProductionSites" class="form-select"><option value="">Üretim yeri seçiniz</option></select><span asp-validation-for="ProductionSiteId" class="text-danger"></span></div>
+                    <div class="col-md-6"><label asp-for="DepartmentId" class="form-label"></label><select asp-for="DepartmentId" asp-items="Model.Departments" class="form-select"><option value="">Departman seçiniz</option></select><span asp-validation-for="DepartmentId" class="text-danger"></span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header fw-semibold">DÖF Bilgileri</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4"><label asp-for="ProcessSource" class="form-label"></label><select asp-for="ProcessSource" class="form-select"><option value="">Seçiniz</option><option>İç Denetim</option><option>Dış Denetim</option><option>Müşteri Şikâyeti</option><option>Üretim Hatası</option><option>Kalite kontrol</option><option>Yönetim gözden geçirmesi</option><option>Çalışan bildirimi</option><option>İSG Bildirimi</option><option>Tedarikçi kaynaklı uygunsuzluk</option><option>Diğer</option></select><span asp-validation-for="ProcessSource" class="text-danger"></span></div>
+                    <div class="col-md-4"><label asp-for="DofType" class="form-label"></label><select asp-for="DofType" class="form-select"><option value="">Seçiniz</option><option>Düzeltici Faaliyet</option><option>Önleyici Faaliyet</option><option>İyileştirme</option></select><span asp-validation-for="DofType" class="text-danger"></span></div>
+                    <div class="col-md-4"><label asp-for="Category" class="form-label"></label><select asp-for="Category" class="form-select"><option value="">Seçiniz</option><option>Kalite</option><option>Üretim</option><option>Depolama</option><option>Sevkiyat ve lojistik</option><option>İş Sağlığı ve Güvenliği</option><option>Makine veya ekipman uygunsuzluğu</option><option>Ölçüm ve kalibrasyon</option><option>Personel veya eğitim eksikliği</option><option>Hijyen ve temizlik</option><option>Hammadde veya malzeme uygunsuzluğu</option><option>Çevre</option><option>Müşteri</option><option>Diğer</option></select><span asp-validation-for="Category" class="text-danger"></span></div>
+                    <div class="col-md-6"><label asp-for="NotificationMethod" class="form-label"></label><select asp-for="NotificationMethod" class="form-select"><option value="">Seçiniz</option><option>Sistem Kaydı</option><option>E-posta</option><option>Telefon</option><option>Yüz Yüze</option><option>Denetim Formu</option></select><span asp-validation-for="NotificationMethod" class="text-danger"></span></div>
+                    <div class="col-md-6"><label asp-for="DetectionDate" class="form-label"></label><input asp-for="DetectionDate" class="form-control" max="@DateTime.Today.ToString("yyyy-MM-dd")" /><span asp-validation-for="DetectionDate" class="text-danger"></span></div>
+                    <div class="col-12"><label asp-for="Title" class="form-label"></label><input asp-for="Title" class="form-control" placeholder="Sorunu kısa ve anlaşılır biçimde özetleyiniz" /><span asp-validation-for="Title" class="text-danger"></span></div>
+                    <div class="col-12"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control" rows="6" placeholder="Sorunun nerede, ne zaman ve nasıl tespit edildiğini açıklayınız"></textarea><span asp-validation-for="Description" class="text-danger"></span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2"><a asp-action="Index" class="btn btn-light">İptal</a><button type="submit" class="btn btn-primary px-4">Kaydet ve Kalite Onayına Gönder</button></div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

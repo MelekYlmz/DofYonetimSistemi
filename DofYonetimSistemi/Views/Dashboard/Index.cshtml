@@ -1,0 +1,56 @@
+﻿@{
+    ViewData["Title"] = "Yönetim Paneli";
+    ViewData["UseDashboardLayout"] = true;
+}
+
+<section class="dashboard-welcome">
+    <div>
+        <span class="dashboard-kicker">YÖNETİM PANELİ</span>
+        <h1>Hoş geldiniz, @ViewBag.DisplayName</h1>
+        <p>DÖF süreçlerini, bekleyen işleri ve kalite faaliyetlerini tek merkezden yönetin.</p>
+    </div>
+    <a class="dashboard-primary" asp-controller="DofRecords" asp-action="Create">
+        <span>＋</span> Yeni DÖF Oluştur
+    </a>
+</section>
+
+<section class="dashboard-stats" aria-label="Sistem özeti">
+    <article><span class="stat-icon blue">▤</span><div><small>TOPLAM DÖF</small><strong>—</strong><p>Kayıtlar ekranından görüntüleyin</p></div></article>
+    <article><span class="stat-icon amber">◷</span><div><small>ONAY BEKLEYEN</small><strong>—</strong><p>Kalite değerlendirmesi</p></div></article>
+    <article><span class="stat-icon green">✓</span><div><small>KAPATILAN</small><strong>—</strong><p>Tamamlanan faaliyetler</p></div></article>
+    <article><span class="stat-icon violet">↗</span><div><small>AKTİF SÜREÇ</small><strong>—</strong><p>Devam eden çalışmalar</p></div></article>
+</section>
+
+<section class="dashboard-grid">
+    <article class="dashboard-card quick-card">
+        <div class="card-heading"><div><span>HIZLI İŞLEMLER</span><h2>Sık kullanılan işlemler</h2></div></div>
+        <div class="quick-grid">
+            <a asp-controller="DofRecords" asp-action="Create"><i>＋</i><b>Yeni DÖF Aç</b><small>Yeni uygunsuzluk bildirimi oluşturun</small></a>
+            <a asp-controller="DofRecords" asp-action="Index"><i>▤</i><b>DÖF Kayıtları</b><small>Tüm kayıtları görüntüleyin ve arayın</small></a>
+            <a asp-controller="DofRecords" asp-action="QualityApprovals"><i>✓</i><b>Kalite Onayları</b><small>Bekleyen kayıtları değerlendirin</small></a>
+            <a asp-area="Admin" asp-controller="Users" asp-action="Index"><i>♙</i><b>Kullanıcı Yönetimi</b><small>Kullanıcıları ve yetkileri yönetin</small></a>
+        </div>
+    </article>
+
+    <article class="dashboard-card profile-card">
+        <div class="card-heading"><div><span>YÖNETİCİ PROFİLİ</span><h2>Hesap bilgileri</h2></div></div>
+        <div class="profile-avatar">@(ViewBag.DisplayName?.ToString()?.Substring(0, 1).ToUpper())</div>
+        <h3>@ViewBag.DisplayName</h3>
+        <p>@ViewBag.Email</p>
+        <span class="role-badge">Sistem Yöneticisi</span>
+        <div class="profile-meta"><span>Yetki düzeyi</span><b>Tam erişim</b></div>
+        <div class="profile-meta"><span>Hesap durumu</span><b class="active-text">● Aktif</b></div>
+    </article>
+</section>
+
+<section class="dashboard-card process-overview">
+    <div class="card-heading"><div><span>DÖF SÜRECİ</span><h2>Süreç adımları</h2></div><a asp-controller="DofRecords" asp-action="Index">Tüm kayıtları gör →</a></div>
+    <div class="process-track">
+        <div class="done"><i>1</i><b>Bildirim</b><small>DÖF oluşturma</small></div>
+        <div class="current"><i>2</i><b>Kalite Onayı</b><small>İlk değerlendirme</small></div>
+        <div><i>3</i><b>Geçici Önlem</b><small>Risk kontrolü</small></div>
+        <div><i>4</i><b>Kök Neden</b><small>Neden analizi</small></div>
+        <div><i>5</i><b>Aksiyonlar</b><small>Plan ve uygulama</small></div>
+        <div><i>6</i><b>Kapanış</b><small>Etkinlik kontrolü</small></div>
+    </div>
+</section>

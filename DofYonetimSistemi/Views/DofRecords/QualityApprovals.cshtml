@@ -1,0 +1,41 @@
+﻿@using DofYonetimSistemi.Models.Dof
+@model IEnumerable<DofRecord>
+@{
+    ViewData["Title"] = "Kalite Onayı Bekleyen DÖF'ler";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div><h2 class="mb-1">Kalite Onayları</h2><p class="text-muted mb-0">İlk inceleme için bekleyen DÖF kayıtları.</p></div>
+        <a asp-action="Index" class="btn btn-outline-secondary">Tüm DÖF Kayıtları</a>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">Kalite onayı bekleyen DÖF kaydı bulunmuyor.</div>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th>DÖF No</th><th>Başlık</th><th>Şirket / Üretim Yeri</th><th>Departman</th><th>Oluşturan</th><th>Gönderilme Tarihi</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@item.DofNumber</td>
+                                <td>@item.Title</td>
+                                <td>@item.Company.Name<br /><small class="text-muted">@item.ProductionSite.Name</small></td>
+                                <td>@item.Department.Name</td>
+                                <td>@item.CreatedByUser.FullName</td>
+                                <td>@item.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                                <td><a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-primary">İncele ve Karar Ver</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

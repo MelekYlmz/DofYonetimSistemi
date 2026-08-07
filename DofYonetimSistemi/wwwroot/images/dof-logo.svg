@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+  <title id="title">DÖF Yönetim Sistemi logosu</title>
+  <desc id="desc">Kalkan içinde onay işareti ve süreç halkası</desc>
+  <defs><linearGradient id="g" x1="8" y1="7" x2="55" y2="58" gradientUnits="userSpaceOnUse"><stop stop-color="#2f80ed"/><stop offset="1" stop-color="#0b4ca3"/></linearGradient></defs>
+  <path fill="url(#g)" d="M32 3 56 12v18c0 15.2-9.8 25.2-24 31C17.8 55.2 8 45.2 8 30V12L32 3Z"/>
+  <path fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="m20 32 8 8 17-19"/>
+  <path fill="none" stroke="#8fd3ff" stroke-width="3" stroke-linecap="round" d="M19 19a18 18 0 0 1 9-4" opacity=".9"/>
+</svg>

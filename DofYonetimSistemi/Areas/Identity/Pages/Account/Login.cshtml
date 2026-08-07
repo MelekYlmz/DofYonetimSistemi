@@ -1,0 +1,80 @@
+﻿@page
+@model DofYonetimSistemi.Areas.Identity.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Sisteme Giriş";
+}
+
+<div class="login-page">
+    <div class="login-shell">
+        <section class="login-showcase">
+            <div class="showcase-pattern"></div>
+            <div class="showcase-content">
+                <span class="showcase-label">KALİTEYİ SÜRECE DÖNÜŞTÜRÜN</span>
+                <h1>Her uygunsuzluk,<br />daha iyiye giden<br /><em>bir adımdır.</em></h1>
+                <p>DÖF süreçlerinizi şeffaf, izlenebilir ve sürdürülebilir biçimde yönetin.</p>
+                <div class="showcase-points">
+                    <span><i>✓</i> Merkezi süreç yönetimi</span>
+                    <span><i>✓</i> Rol bazlı güvenli erişim</span>
+                    <span><i>✓</i> Eksiksiz karar geçmişi</span>
+                </div>
+            </div>
+            <small class="showcase-foot">Düzeltici ve Önleyici Faaliyet Yönetimi</small>
+        </section>
+
+        <section class="login-form-side">
+            <div class="login-form-wrap">
+                <span class="form-kicker">HOŞ GELDİNİZ</span>
+                <h2>Sisteme giriş yapın</h2>
+                <p class="form-intro">Kurumsal hesabınızla güvenli bir şekilde devam edin.</p>
+
+                <form method="post" asp-route-returnUrl="@Model.ReturnUrl" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+                    <div class="field-group">
+                        <label asp-for="Input.Email"></label>
+                        <div class="input-shell">
+                            <span aria-hidden="true">@@</span>
+                            <input asp-for="Input.Email" autocomplete="username" placeholder="ornek@firma.com" />
+                        </div>
+                        <span asp-validation-for="Input.Email" class="field-error"></span>
+                    </div>
+
+                    <div class="field-group">
+                        <div class="label-row"><label asp-for="Input.Password"></label></div>
+                        <div class="input-shell">
+                            <span aria-hidden="true">⌑</span>
+                            <input asp-for="Input.Password" autocomplete="current-password" placeholder="Parolanızı girin" id="loginPassword" />
+                            <button type="button" class="password-toggle" id="togglePassword" aria-label="Parolayı göster">Göster</button>
+                        </div>
+                        <span asp-validation-for="Input.Password" class="field-error"></span>
+                    </div>
+
+                    <div class="remember-row">
+                        <label><input asp-for="Input.RememberMe" /><span></span>@Html.DisplayNameFor(m => m.Input.RememberMe)</label>
+                    </div>
+
+                    <button type="submit" class="login-submit">Giriş Yap <span>→</span></button>
+                </form>
+
+                <a class="back-home" asp-area="" asp-controller="Home" asp-action="Index">← Ana sayfaya dön</a>
+            </div>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const input = document.getElementById('loginPassword');
+            const button = document.getElementById('togglePassword');
+            if (!input || !button) return;
+            button.addEventListener('click', () => {
+                const show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                button.textContent = show ? 'Gizle' : 'Göster';
+                button.setAttribute('aria-label', show ? 'Parolayı gizle' : 'Parolayı göster');
+            });
+        })();
+    </script>
+}

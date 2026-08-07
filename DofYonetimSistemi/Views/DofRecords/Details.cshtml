@@ -1,0 +1,98 @@
+﻿@using DofYonetimSistemi.Models.Dof
+@using DofYonetimSistemi.ViewModels.Dof
+@using System.ComponentModel.DataAnnotations
+@using System.Reflection
+@model DofRecord
+@functions {
+    string DisplayName(Enum value) => value.GetType().GetMember(value.ToString()).First().GetCustomAttribute<DisplayAttribute>()?.Name ?? value.ToString();
+}
+@{
+    ViewData["Title"] = $"{Model.DofNumber} Detayı";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div><div class="text-muted">@Model.DofNumber</div><h2 class="mb-1">@Model.Title</h2><span class="badge bg-primary">@DisplayName(Model.Status)</span></div>
+        <a asp-action="Index" class="btn btn-outline-secondary">DÖF Listesine Dön</a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header fw-semibold">DÖF Bilgileri</div><div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6"><small class="text-muted d-block">Şirket</small>@Model.Company.Name</div>
+                        <div class="col-md-6"><small class="text-muted d-block">Fabrika</small>@Model.Factory.Name</div>
+                        <div class="col-md-6"><small class="text-muted d-block">Üretim Yeri</small>@Model.ProductionSite.Name</div>
+                        <div class="col-md-6"><small class="text-muted d-block">İlgili Departman</small>@Model.Department.Name</div>
+                        <div class="col-md-6"><small class="text-muted d-block">İşlem Kaynağı</small>@Model.ProcessSource</div>
+                        <div class="col-md-6"><small class="text-muted d-block">Kategori</small>@Model.Category</div>
+                        <div class="col-md-6"><small class="text-muted d-block">Bildirim Şekli</small>@Model.NotificationMethod</div>
+                        <div class="col-md-6"><small class="text-muted d-block">Tespit Tarihi</small>@Model.DetectionDate.ToString("dd.MM.yyyy")</div>
+                        <div class="col-12"><hr /><small class="text-muted d-block mb-1">Sorunun Detaylı Açıklaması</small><div style="white-space: pre-wrap">@Model.Description</div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-header fw-semibold">Kalite Onay Geçmişi</div><div class="card-body">
+                    @if (!Model.QualityApprovals.Any())
+                    {
+                        <p class="text-muted mb-0">Henüz kalite kararı verilmedi.</p>
+                    }
+                    @foreach (var approval in Model.QualityApprovals.OrderByDescending(x => x.DecidedAt))
+                    {
+                        <div class="border-start border-3 ps-3 mb-3">
+                            <div class="fw-semibold">@DisplayName(approval.Decision)</div>
+                            <div>@approval.Comment</div>
+                            <small class="text-muted">@approval.DecidedByUser.FullName · @approval.DecidedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</small>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            @if (Model.Status == DofStatus.QualityApprovalPending)
+            {
+                <div class="card shadow-sm border-primary">
+                    <div class="card-header fw-semibold">Kalite Kararı</div><div class="card-body">
+                        <form asp-action="DecideQualityApproval" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="DofRecordId" value="@Model.Id" />
+                            <div class="mb-3">
+                                <label class="form-label">Karar</label><select name="Decision" class="form-select" required>
+                                    <option value="">Karar seçiniz</option>
+                                    <option value="@((int)QualityApprovalDecision.Approved)">Onayla</option>
+                                    <option value="@((int)QualityApprovalDecision.RevisionRequested)">Düzenlemeye Gönder</option>
+                                    <option value="@((int)QualityApprovalDecision.Rejected)">Reddet</option>
+                                </select>
+                            </div>
+                            <div class="mb-3"><label class="form-label">Karar Açıklaması</label><textarea name="Comment" class="form-control" rows="5" maxlength="2000" required placeholder="İnceleme sonucunu ve gerekçeyi yazınız"></textarea><div class="form-text">Ret ve düzenleme kararlarında gerekçeyi açıkça belirtiniz.</div></div>
+                            <button type="submit" class="btn btn-primary w-100">Kararı Kaydet</button>
+                        </form>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-secondary">Bu kayıt kalite onayı aşamasında değildir.</div>
+            }
+            <div class="card shadow-sm mt-4">
+                <div class="card-body">
+                    <small class="text-muted d-block">Oluşturan</small><div class="mb-3">@Model.CreatedByUser.FullName</div>
+                    <small class="text-muted d-block">Oluşturulma Tarihi</small><div>@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

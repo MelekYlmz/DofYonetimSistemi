@@ -1,0 +1,222 @@
+﻿using DofYonetimSistemi.Models.Identity;
+using DofYonetimSistemi.Models.Organization;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using DofYonetimSistemi.Models.Dof;
+
+namespace DofYonetimSistemi.Data
+{
+    public class ApplicationDbContext
+        : IdentityDbContext<ApplicationUser>
+    {
+        public ApplicationDbContext(
+            DbContextOptions<ApplicationDbContext> options)
+            : base(options)
+        {
+        }
+
+        public DbSet<Company> Companies { get; set; }
+            = null!;
+        //Company kayıtlarının EF Core üzerinden yönetilebilmesini sağlar.
+        //Company modeline ait kayıtların EF Core üzerinden
+        //sorgulanmasını, eklenmesini, güncellenmesini ve silinmesini sağlar.
+
+        public DbSet<Factory> Factories { get; set; }
+            = null!;
+
+        public DbSet<ProductionSite> ProductionSites { get; set; }
+            = null!;
+
+        public DbSet<Department> Departments { get; set; }
+            = null!;
+
+        public DbSet<Title> Titles { get; set; }
+            = null!;
+
+        public DbSet<DepartmentTitle> DepartmentTitles { get; set; }
+            = null!;
+
+        public DbSet<DofRecord> DofRecords { get; set; } = null!;
+        public DbSet<DofQualityApproval> DofQualityApprovals { get; set; } = null!;
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            //ModelBuilder kodları, veritabanındaki tabloların birbirleriyle nasıl bağlanacağını,
+            //hangi alanların benzersiz olacağını ve bağlantılı kayıtlar silinirken sistemin nasıl davranacağını
+            //EF Core’a bildirir.
+
+            // Department–Title ara tablosunun bileşik anahtarı
+            modelBuilder.Entity<DepartmentTitle>()
+                .HasKey(x => new
+                {
+                    x.DepartmentId,
+                    x.TitleId
+                });
+
+            modelBuilder.Entity<DepartmentTitle>()
+                .HasOne(x => x.Department)
+                .WithMany(x => x.DepartmentTitles)
+                .HasForeignKey(x => x.DepartmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<DepartmentTitle>()
+                .HasOne(x => x.Title)
+                .WithMany(x => x.DepartmentTitles)
+                .HasForeignKey(x => x.TitleId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Kullanıcının yönetici–çalışan ilişkisi
+            modelBuilder.Entity<ApplicationUser>()
+                .HasOne(x => x.Manager)
+                .WithMany(x => x.Subordinates)
+                .HasForeignKey(x => x.ManagerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Sicil numarası tekrarlanamaz
+            modelBuilder.Entity<ApplicationUser>()
+                .HasIndex(x => x.EmployeeNumber)
+                .IsUnique();
+
+            // Aynı şirkette aynı şirket kodu tekrarlanamaz
+            modelBuilder.Entity<Company>()
+                .HasIndex(x => x.Code)
+                .IsUnique();
+
+            // Bir şirkette aynı fabrika kodu tekrarlanamaz
+            modelBuilder.Entity<Factory>()
+                .HasIndex(x => new { x.CompanyId, x.Code })
+                .IsUnique();
+
+            // Bir fabrikada aynı üretim yeri kodu tekrarlanamaz
+            modelBuilder.Entity<ProductionSite>()
+                .HasIndex(x => new { x.FactoryId, x.Code })
+                .IsUnique();
+
+            // Bir üretim yerinde aynı departman kodu tekrarlanamaz
+            modelBuilder.Entity<Department>()
+                .HasIndex(x => new { x.ProductionSiteId, x.Code })
+                .IsUnique();
+
+            // Bir şirkette aynı ünvan kodu tekrarlanamaz
+            modelBuilder.Entity<Title>()
+                .HasIndex(x => new { x.CompanyId, x.Code })
+                .IsUnique();
+
+            // Kullanıcı ilişkilerinde çoklu silme yolu oluşmasını engeller
+            modelBuilder.Entity<ApplicationUser>()
+                .HasOne(x => x.Company)
+                .WithMany()
+                .HasForeignKey(x => x.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ApplicationUser>()
+                .HasOne(x => x.Factory)
+                .WithMany()
+                .HasForeignKey(x => x.FactoryId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ApplicationUser>()
+                .HasOne(x => x.ProductionSite)
+                .WithMany()
+                .HasForeignKey(x => x.ProductionSiteId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ApplicationUser>()
+                .HasOne(x => x.Department)
+                .WithMany()
+                .HasForeignKey(x => x.DepartmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ApplicationUser>()
+                .HasOne(x => x.Title)
+                .WithMany()
+                .HasForeignKey(x => x.TitleId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<DofRecord>()
+           .HasIndex(x => x.DofNumber)
+           .IsUnique();
+
+            modelBuilder.Entity<DofRecord>()
+                .HasOne(x => x.Company)
+                .WithMany()
+                .HasForeignKey(x => x.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<DofRecord>()
+                .HasOne(x => x.Factory)
+                .WithMany()
+                .HasForeignKey(x => x.FactoryId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<DofRecord>()
+                .HasOne(x => x.ProductionSite)
+                .WithMany()
+                .HasForeignKey(x => x.ProductionSiteId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<DofRecord>()
+                .HasOne(x => x.Department)
+                .WithMany()
+                .HasForeignKey(x => x.DepartmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<DofRecord>()
+                .HasOne(x => x.CreatedByUser)
+                .WithMany()
+                .HasForeignKey(x => x.CreatedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<DofRecord>()
+                .HasIndex(x => x.DofNumber)
+                .IsUnique();
+
+            modelBuilder.Entity<DofRecord>()
+                .HasOne(x => x.Company)
+                .WithMany()
+                .HasForeignKey(x => x.CompanyId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<DofRecord>()
+                .HasOne(x => x.Factory)
+                .WithMany()
+                .HasForeignKey(x => x.FactoryId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<DofRecord>()
+                .HasOne(x => x.ProductionSite)
+                .WithMany()
+                .HasForeignKey(x => x.ProductionSiteId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<DofRecord>()
+                .HasOne(x => x.Department)
+                .WithMany()
+                .HasForeignKey(x => x.DepartmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<DofRecord>()
+                .HasOne(x => x.CreatedByUser)
+                .WithMany()
+                .HasForeignKey(x => x.CreatedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<DofQualityApproval>()
+                .HasOne(x => x.DofRecord)
+                .WithMany(x => x.QualityApprovals)
+                .HasForeignKey(x => x.DofRecordId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<DofQualityApproval>()
+                .HasOne(x => x.DecidedByUser)
+                .WithMany()
+                .HasForeignKey(x => x.DecidedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+
+        }
+
+    }
+}

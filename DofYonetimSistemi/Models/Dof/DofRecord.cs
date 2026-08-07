@@ -1,0 +1,72 @@
+﻿using DofYonetimSistemi.Models.Identity;
+using DofYonetimSistemi.Models.Organization;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace DofYonetimSistemi.Models.Dof
+{
+    public class DofRecord
+    {
+        public int Id { get; set; }
+
+        [Required, StringLength(30)]
+        [Display(Name = "DÖF Numarası")]
+        public string DofNumber { get; set; } = string.Empty;
+
+        [Required, StringLength(200)]
+        [Display(Name = "Başlık")]
+        public string Title { get; set; } = string.Empty;
+
+        [Required, StringLength(4000)]
+        [Display(Name = "Sorunun Detaylı Açıklaması")]
+        public string Description { get; set; } = string.Empty;
+
+        [Required, StringLength(100)]
+        [Display(Name = "İşlem Kaynağı")]
+        public string ProcessSource { get; set; } = string.Empty;
+
+        [Required, StringLength(100)]
+        [Display(Name = "DÖF Türü")]
+        public string DofType { get; set; } = string.Empty;
+
+        [Required, StringLength(100)]
+        [Display(Name = "DÖF Kategorisi")]
+        public string Category { get; set; } = string.Empty;
+
+        [Required, StringLength(100)]
+        [Display(Name = "Bildirim Şekli")]
+        public string NotificationMethod { get; set; } = string.Empty;
+
+        [DataType(DataType.Date)]
+        [Display(Name = "Tespit Tarihi")]
+        public DateTime DetectionDate { get; set; }
+
+        [Display(Name = "Mevcut Süreç")]
+        public DofStatus Status { get; set; } = DofStatus.QualityApprovalPending;
+
+        public int CompanyId { get; set; }
+        public Company Company { get; set; } = null!;
+
+        public int FactoryId { get; set; }
+        public Factory Factory { get; set; } = null!;
+
+        public int ProductionSiteId { get; set; }
+        public ProductionSite ProductionSite { get; set; } = null!;
+
+        public int DepartmentId { get; set; }
+        public Department Department { get; set; } = null!;
+
+        [Required]
+        public string CreatedByUserId { get; set; } = string.Empty;
+
+        [ForeignKey(nameof(CreatedByUserId))]
+        public ApplicationUser CreatedByUser { get; set; } = null!;
+
+        [Display(Name = "Oluşturulma Tarihi")]
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+        public DateTime? UpdatedAt { get; set; }
+
+        public ICollection<DofQualityApproval> QualityApprovals { get; set; } = new List<DofQualityApproval>();
+    }
+}

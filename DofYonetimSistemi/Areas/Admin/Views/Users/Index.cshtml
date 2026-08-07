@@ -1,0 +1,851 @@
+﻿@model IEnumerable<DofYonetimSistemi.Models.Identity.ApplicationUser>
+
+@{
+    ViewData["Title"] = "Kullanıcı Yönetimi";
+}
+
+@using DofYonetimSistemi.ViewModels.Admin
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    var createUserModel =
+        ViewBag.CreateUserModel as CreateUserViewModel
+        ?? new CreateUserViewModel();
+    var userRoles = ViewBag.UserRoles as Dictionary<string, string>
+        ?? new Dictionary<string, string>();
+}
+
+<div class="container-fluid py-4">
+
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @successMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @errorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+        </div>
+    }
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1">Kullanıcı Yönetimi</h1>
+
+            <p class="text-muted mb-0">
+                Sistemde kayıtlı çalışanları ve organizasyon bilgilerini
+                görüntüleyebilirsiniz.
+            </p>
+        </div>
+
+        <button type="button"
+                class="btn btn-primary px-4"
+                data-bs-toggle="modal"
+                data-bs-target="#createUserModal">
+            <span class="me-1">＋</span>
+            Yeni Kullanıcı Ekle
+        </button>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <form method="get" asp-area="Admin" asp-controller="Users" asp-action="Index">
+                <div class="row g-3 align-items-end">
+                    <div class="col-lg-4 col-md-6">
+                        <label for="search" class="form-label fw-semibold">Kullanıcı Ara</label>
+                        <input id="search" name="search" value="@ViewBag.Search"
+                               class="form-control"
+                               placeholder="Sicil no, ad, soyad veya e-posta" />
+                    </div>
+                    <div class="col-lg-2 col-md-6">
+                        <label for="companyId" class="form-label fw-semibold">Şirket</label>
+                        <select id="companyId" name="companyId" class="form-select"
+                                asp-items="@(new SelectList(createUserModel.Companies, "Value", "Text", ViewBag.CompanyId))">
+                            <option value="">Tüm şirketler</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-2 col-md-6">
+                        <label for="departmentId" class="form-label fw-semibold">Departman</label>
+                        <select id="departmentId" name="departmentId" class="form-select"
+                                asp-items="@(new SelectList(createUserModel.Departments, "Value", "Text", ViewBag.DepartmentId))">
+                            <option value="">Tüm departmanlar</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-2 col-md-6">
+                        <label for="isActive" class="form-label fw-semibold">Durum</label>
+                        <select id="isActive" name="isActive" class="form-select">
+                            <option value="">Tüm durumlar</option>
+                            <option value="true" selected="@(ViewBag.IsActive is true)">Aktif</option>
+                            <option value="false" selected="@(ViewBag.IsActive is false)">Pasif</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-2 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-grow-1">Filtrele</button>
+                        <a asp-area="Admin" asp-controller="Users" asp-action="Index"
+                           class="btn btn-outline-secondary">Temizle</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">
+            Filtrelere uygun kullanıcı bulunamadı.
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm border-0">
+
+            <div class="card-header bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h2 class="h5 mb-0">Kayıtlı Kullanıcılar</h2>
+
+                    <span class="badge bg-primary">
+                        Toplam @Model.Count() kullanıcı
+                    </span>
+                </div>
+            </div>
+
+            <div class="card-body p-0">
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle mb-0">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Sicil No</th>
+                                <th>Ad Soyad</th>
+                                <th>E-posta</th>
+                                <th>Şirket</th>
+                                <th>Fabrika</th>
+                                <th>Üretim Yeri</th>
+                                <th>Departman</th>
+                                <th>Ünvan</th>
+                                <th>DÖF Yetkisi</th>
+                                <th>Durum</th>
+                                <th class="text-end pe-3">İşlemler</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var user in Model)
+                            {
+                                <tr>
+                                    <td class="ps-3">
+                                        @user.EmployeeNumber
+                                    </td>
+
+                                    <td>
+                                        <strong>@user.FullName</strong>
+                                    </td>
+
+                                    <td>
+                                        @user.Email
+                                    </td>
+
+                                    <td>
+                                        @(user.Company?.Name ?? "-")
+                                    </td>
+
+                                    <td>
+                                        @(user.Factory?.Name ?? "-")
+                                    </td>
+
+                                    <td>
+                                        @(user.ProductionSite?.Name ?? "-")
+                                    </td>
+
+                                    <td>
+                                        @(user.Department?.Name ?? "-")
+                                    </td>
+
+                                    <td>
+                                        @(user.Title?.Name ?? "-")
+                                    </td>
+
+                                    <td>
+                                        @if (user.CanCreateDof)
+                                        {
+                                            <span class="badge bg-success">
+                                                Yetkili
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">
+                                                Yetkisiz
+                                            </span>
+                                        }
+                                    </td>
+
+                                    <td>
+                                        @if (user.IsActive)
+                                        {
+                                            <span class="badge bg-success">
+                                                Aktif
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">
+                                                Pasif
+                                            </span>
+                                        }
+                                    </td>
+
+                                    <td class="text-end text-nowrap pe-3">
+
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-primary edit-user-button"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#editUserModal"
+                                                data-id="@user.Id">
+                                            Düzenle
+                                        </button>
+
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-warning password-user-button"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#passwordUserModal"
+                                                data-id="@user.Id"
+                                                data-full-name="@user.FullName">
+                                            Parola
+                                        </button>
+
+                                        <form asp-area="Admin"
+                                              asp-controller="Users"
+                                              asp-action="ToggleActive"
+                                              method="post"
+                                              class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@user.Id" />
+                                            <button type="submit"
+                                                    class="btn btn-sm @(user.IsActive ? "btn-outline-danger" : "btn-outline-success")"
+                                                    onclick="return confirm('@user.FullName adlı kullanıcıyı @(user.IsActive ? "pasif" : "aktif") yapmak istediğinize emin misiniz?');">
+                                                @(user.IsActive ? "Pasif Yap" : "Aktif Yap")
+                                            </button>
+                                        </form>
+
+                                        <form asp-area="Admin" asp-controller="Users"
+                                              asp-action="Delete" method="post"
+                                              class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@user.Id" />
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    onclick="return confirm('@user.FullName adlı kullanıcıyı kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz.');">
+                                                Sil
+                                            </button>
+                                        </form>
+
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+
+                    </table>
+
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="modal fade"
+         id="createUserModal"
+         tabindex="-1"
+         aria-labelledby="createUserModalLabel"
+         aria-hidden="true">
+
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+
+            <div class="modal-content border-0 shadow-lg">
+
+                <div class="modal-header border-0 px-4 pt-4 pb-2">
+                    <div>
+                        <h2 class="modal-title h4 fw-bold mb-1"
+                            id="createUserModalLabel">
+                            Yeni Kullanıcı Oluştur
+                        </h2>
+
+                        <p class="text-muted mb-0">
+                            Çalışanın kişisel, organizasyon ve yetki bilgilerini giriniz.
+                        </p>
+                    </div>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Kapat">
+                    </button>
+                </div>
+
+                <form asp-area="Admin"
+                      asp-controller="Users"
+                      asp-action="Create"
+                      method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <div class="modal-body px-4 py-4">
+
+                        <div asp-validation-summary="ModelOnly"
+                             class="alert alert-danger mb-4"></div>
+
+                        <div class="p-3 p-md-4 bg-light rounded-4 mb-4">
+
+                            <h3 class="h6 fw-bold mb-3">
+                                Kişisel Bilgiler
+                            </h3>
+
+                            <div class="row g-3">
+
+                                <div class="col-md-4">
+                                    <label class="form-label fw-semibold">
+                                        Sicil Numarası
+                                    </label>
+
+                                    <input type="text"
+                                           class="form-control bg-light"
+                                           value="Kaydedildiğinde otomatik oluşturulacak"
+                                           disabled />
+
+                                    <div class="form-text">
+                                        Sistem sıradaki PRS numarasını otomatik verecektir.
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label asp-for="@createUserModel.FirstName"
+                                           class="form-label fw-semibold">
+                                        Ad
+                                    </label>
+
+                                    <input name="FirstName"
+                                           value="@createUserModel.FirstName"
+                                           class="form-control"
+                                           placeholder="Çalışanın adı" />
+                                    <span asp-validation-for="@createUserModel.FirstName"
+                                          class="text-danger small"></span>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label asp-for="@createUserModel.LastName"
+                                           class="form-label fw-semibold">
+                                        Soyad
+                                    </label>
+
+                                    <input name="LastName"
+                                           value="@createUserModel.LastName"
+                                           class="form-control"
+                                           placeholder="Çalışanın soyadı" />
+                                    <span asp-validation-for="@createUserModel.LastName"
+                                          class="text-danger small"></span>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label asp-for="@createUserModel.Email"
+                                           class="form-label fw-semibold">
+                                        E-posta
+                                    </label>
+
+                                    <input name="Email"
+                                           value="@createUserModel.Email"
+                                           type="email"
+                                           class="form-control"
+                                           placeholder="kullanici@sirket.com" />
+                                    <span asp-validation-for="@createUserModel.Email"
+                                          class="text-danger small"></span>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label asp-for="@createUserModel.Password"
+                                           class="form-label fw-semibold">
+                                        Geçici Parola
+                                    </label>
+
+                                    <input name="Password"
+                                           type="password"
+                                           class="form-control"
+                                           placeholder="En az 6 karakter" />
+                                    <span asp-validation-for="@createUserModel.Password"
+                                          class="text-danger small"></span>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <div class="p-3 p-md-4 border rounded-4 mb-4">
+
+                            <h3 class="h6 fw-bold mb-3">
+                                Organizasyon Bilgileri
+                            </h3>
+
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">
+                                        Şirket
+                                    </label>
+
+                                    <select name="CompanyId"
+                                            class="form-select"
+                                            asp-items="@(new SelectList(createUserModel.Companies, "Value", "Text", createUserModel.CompanyId))">
+                                        <option value="">Şirket seçiniz</option>
+                                    </select>
+                                    <span asp-validation-for="@createUserModel.CompanyId" class="text-danger small"></span>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">
+                                        Fabrika
+                                    </label>
+
+                                    <select name="FactoryId"
+                                            class="form-select"
+                                            asp-items="@(new SelectList(createUserModel.Factories, "Value", "Text", createUserModel.FactoryId))">
+                                        <option value="">Fabrika seçiniz</option>
+                                    </select>
+                                    <span asp-validation-for="@createUserModel.FactoryId" class="text-danger small"></span>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">
+                                        Üretim Yeri
+                                    </label>
+
+                                    <select name="ProductionSiteId"
+                                            class="form-select"
+                                            asp-items="@(new SelectList(createUserModel.ProductionSites, "Value", "Text", createUserModel.ProductionSiteId))">
+                                        <option value="">Üretim yeri seçiniz</option>
+                                    </select>
+                                    <span asp-validation-for="@createUserModel.ProductionSiteId" class="text-danger small"></span>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">
+                                        Departman
+                                    </label>
+
+                                    <select name="DepartmentId"
+                                            class="form-select"
+                                            asp-items="@(new SelectList(createUserModel.Departments, "Value", "Text", createUserModel.DepartmentId))">
+                                        <option value="">Departman seçiniz</option>
+                                    </select>
+                                    <span asp-validation-for="@createUserModel.DepartmentId" class="text-danger small"></span>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">
+                                        Ünvan
+                                    </label>
+
+                                    <select name="TitleId"
+                                            class="form-select"
+                                            asp-items="@(new SelectList(createUserModel.Titles, "Value", "Text", createUserModel.TitleId))">
+                                        <option value="">Ünvan seçiniz</option>
+                                    </select>
+                                    <span asp-validation-for="@createUserModel.TitleId" class="text-danger small"></span>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold">
+                                        Sistem Rolü
+                                    </label>
+
+                                    <select name="RoleName"
+                                            class="form-select"
+                                            asp-items="@(new SelectList(createUserModel.Roles, "Value", "Text", createUserModel.RoleName))">
+                                        <option value="">Rol seçiniz</option>
+                                    </select>
+                                    <span asp-validation-for="@createUserModel.RoleName" class="text-danger small"></span>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <div class="p-3 p-md-4 border rounded-4">
+
+                            <h3 class="h6 fw-bold mb-3">
+                                Yetki ve Durum
+                            </h3>
+
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+                                    <div class="form-check form-switch">
+                                        <input name="CanCreateDof"
+                                               value="true"
+                                               class="form-check-input"
+                                               type="checkbox"
+                                               id="CanCreateDof"
+                                               checked="@createUserModel.CanCreateDof" />
+                                        <input name="CanCreateDof" type="hidden" value="false" />
+
+                                        <label class="form-check-label fw-semibold"
+                                               for="CanCreateDof">
+                                            Kullanıcı DÖF açabilir
+                                        </label>
+                                    </div>
+
+                                    <div class="form-text">
+                                        Açıldığında kullanıcı yeni DÖF kaydı oluşturabilir.
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <div class="form-check form-switch">
+                                        <input name="IsActive"
+                                               value="true"
+                                               class="form-check-input"
+                                               type="checkbox"
+                                               id="IsActive"
+                                               checked="@createUserModel.IsActive" />
+                                        <input name="IsActive" type="hidden" value="false" />
+
+                                        <label class="form-check-label fw-semibold"
+                                               for="IsActive">
+                                            Kullanıcı aktif
+                                        </label>
+                                    </div>
+
+                                    <div class="form-text">
+                                        Pasif kullanıcılar daha sonra sisteme giriş yapamayacak.
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="modal-footer border-0 px-4 pb-4">
+
+                        <button type="button"
+                                class="btn btn-light px-4"
+                                data-bs-dismiss="modal">
+                            İptal
+                        </button>
+
+                        <button type="submit"
+                                class="btn btn-primary px-4">
+                            Kullanıcıyı Kaydet
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="editUserModal" tabindex="-1"
+         aria-labelledby="editUserModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header border-0 px-4 pt-4 pb-2">
+                    <div>
+                        <h2 class="modal-title h4 fw-bold mb-1" id="editUserModalLabel">
+                            Kullanıcı Bilgilerini Düzenle
+                        </h2>
+                        <p class="text-muted mb-0">
+                            Kişisel, organizasyon ve yetki bilgilerini güncelleyiniz.
+                        </p>
+                        <p id="editUserLoading" class="text-primary small mb-0 mt-1 d-none">
+                            Güncel kullanıcı bilgileri yükleniyor...
+                        </p>
+                        <p id="editUserError" class="text-danger small mb-0 mt-1 d-none"></p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+
+                <form asp-area="Admin" asp-controller="Users" asp-action="Edit" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="editId" name="Id" />
+
+                    <div class="modal-body px-4 py-4">
+                        <div class="p-3 p-md-4 bg-light rounded-4 mb-4">
+                            <h3 class="h6 fw-bold mb-3">Kişisel Bilgiler</h3>
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label for="editEmployeeNumber" class="form-label fw-semibold">Sicil Numarası</label>
+                                    <input id="editEmployeeNumber" name="EmployeeNumber" class="form-control" required />
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="editFirstName" class="form-label fw-semibold">Ad</label>
+                                    <input id="editFirstName" name="FirstName" class="form-control" required />
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="editLastName" class="form-label fw-semibold">Soyad</label>
+                                    <input id="editLastName" name="LastName" class="form-control" required />
+                                </div>
+                                <div class="col-12">
+                                    <label for="editEmail" class="form-label fw-semibold">E-posta</label>
+                                    <input id="editEmail" name="Email" type="email" class="form-control" required />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-3 p-md-4 border rounded-4 mb-4">
+                            <h3 class="h6 fw-bold mb-3">Organizasyon Bilgileri</h3>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="editCompanyId" class="form-label fw-semibold">Şirket</label>
+                                    <select id="editCompanyId" name="CompanyId" class="form-select"
+                                            asp-items="@createUserModel.Companies" required>
+                                        <option value="">Şirket seçiniz</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="editFactoryId" class="form-label fw-semibold">Fabrika</label>
+                                    <select id="editFactoryId" name="FactoryId" class="form-select"
+                                            asp-items="@createUserModel.Factories" required>
+                                        <option value="">Fabrika seçiniz</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="editProductionSiteId" class="form-label fw-semibold">Üretim Yeri</label>
+                                    <select id="editProductionSiteId" name="ProductionSiteId" class="form-select"
+                                            asp-items="@createUserModel.ProductionSites" required>
+                                        <option value="">Üretim yeri seçiniz</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="editDepartmentId" class="form-label fw-semibold">Departman</label>
+                                    <select id="editDepartmentId" name="DepartmentId" class="form-select"
+                                            asp-items="@createUserModel.Departments" required>
+                                        <option value="">Departman seçiniz</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="editTitleId" class="form-label fw-semibold">Ünvan</label>
+                                    <select id="editTitleId" name="TitleId" class="form-select"
+                                            asp-items="@createUserModel.Titles" required>
+                                        <option value="">Ünvan seçiniz</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="editRoleName" class="form-label fw-semibold">Sistem Rolü</label>
+                                    <select id="editRoleName" name="RoleName" class="form-select"
+                                            asp-items="@createUserModel.Roles" required>
+                                        <option value="">Rol seçiniz</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-3 p-md-4 border rounded-4">
+                            <div class="form-check form-switch">
+                                <input id="editCanCreateDof" name="CanCreateDof" value="true"
+                                       class="form-check-input" type="checkbox" />
+                                <input name="CanCreateDof" value="false" type="hidden" />
+                                <label class="form-check-label fw-semibold" for="editCanCreateDof">
+                                    Kullanıcı DÖF açabilir
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer border-0 px-4 pb-4">
+                        <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">İptal</button>
+                        <button id="editUserSubmit" type="submit" class="btn btn-primary px-4">
+                            Değişiklikleri Kaydet
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="passwordUserModal" tabindex="-1"
+         aria-labelledby="passwordUserModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header border-0 px-4 pt-4 pb-2">
+                    <div>
+                        <h2 class="modal-title h4 fw-bold mb-1" id="passwordUserModalLabel">Parola Değiştir</h2>
+                        <p id="passwordUserName" class="text-muted mb-0"></p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+                </div>
+
+                <form asp-area="Admin" asp-controller="Users" asp-action="ResetPassword" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="passwordUserId" name="Id" />
+
+                    <div class="modal-body px-4 py-4">
+                        <div class="mb-3">
+                            <label for="newPassword" class="form-label fw-semibold">Yeni Parola</label>
+                            <input id="newPassword" name="NewPassword" type="password"
+                                   class="form-control" autocomplete="new-password" required minlength="6" />
+                        </div>
+                        <div>
+                            <label for="confirmPassword" class="form-label fw-semibold">Yeni Parola Tekrar</label>
+                            <input id="confirmPassword" name="ConfirmPassword" type="password"
+                                   class="form-control" autocomplete="new-password" required minlength="6" />
+                        </div>
+                        <div class="form-text mt-3">
+                            Parola, sistemde tanımlanan Identity güvenlik kurallarına uygun olmalıdır.
+                        </div>
+                    </div>
+
+                    <div class="modal-footer border-0 px-4 pb-4">
+                        <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">İptal</button>
+                        <button type="submit" class="btn btn-warning px-4">Parolayı Değiştir</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /*
+     * Bootstrap modalları normalde tüm ekran genişliğine göre ortalar.
+     * Masaüstünde 276px genişliğindeki sabit yönetim menüsü bu alanın
+     * üzerinde kaldığı için formun solu görünmüyordu. Modal alanını
+     * sidebar'dan sonra başlatarak kullanılabilir alana göre ortalıyoruz.
+    */
+    @@media (min-width: 761px) {
+        #createUserModal,
+        #editUserModal,
+        #passwordUserModal {
+            left: 276px;
+            width: calc(100% - 276px);
+        }
+
+            #createUserModal .modal-dialog,
+            #editUserModal .modal-dialog {
+                width: calc(100% - 2rem);
+                max-width: 1320px;
+                margin-right: auto;
+                margin-left: auto;
+            }
+    }
+
+    #createUserModal .modal-dialog {
+        height: calc(100vh - 2rem);
+    }
+
+    #createUserModal .modal-content {
+        max-height: 100%;
+        overflow: hidden;
+    }
+
+    #createUserModal form {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    #createUserModal .modal-body {
+        overflow-y: auto;
+    }
+
+    #editUserModal .modal-dialog {
+        height: calc(100vh - 2rem);
+    }
+
+    #editUserModal .modal-content {
+        max-height: 100%;
+        overflow: hidden;
+    }
+
+    #editUserModal form {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    #editUserModal .modal-body {
+        overflow-y: auto;
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const getUserUrl = '@Url.Action("GetUser", "Users", new { area = "Admin" })';
+        const editLoading = document.getElementById('editUserLoading');
+        const editError = document.getElementById('editUserError');
+        const editSubmit = document.getElementById('editUserSubmit');
+
+        function setSelectValue(id, value) {
+            const select = document.getElementById(id);
+            select.value = value == null ? '' : String(value);
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        document.querySelectorAll('.edit-user-button').forEach(function (button) {
+            button.addEventListener('click', async function () {
+                editLoading.classList.remove('d-none');
+                editError.classList.add('d-none');
+                editSubmit.disabled = true;
+
+                try {
+                    const response = await fetch(
+                        getUserUrl + '?id=' + encodeURIComponent(button.dataset.id),
+                        {
+                            method: 'GET',
+                            credentials: 'same-origin',
+                            headers: { 'Accept': 'application/json' },
+                            cache: 'no-store'
+                        });
+
+                    if (!response.ok)
+                        throw new Error('Kullanıcı bilgileri alınamadı.');
+
+                    const user = await response.json();
+
+                    document.getElementById('editId').value = user.id || '';
+                    document.getElementById('editEmployeeNumber').value = user.employeeNumber || '';
+                    document.getElementById('editFirstName').value = user.firstName || '';
+                    document.getElementById('editLastName').value = user.lastName || '';
+                    document.getElementById('editEmail').value = user.email || '';
+                    setSelectValue('editCompanyId', user.companyId);
+                    setSelectValue('editFactoryId', user.factoryId);
+                    setSelectValue('editProductionSiteId', user.productionSiteId);
+                    setSelectValue('editDepartmentId', user.departmentId);
+                    setSelectValue('editTitleId', user.titleId);
+                    setSelectValue('editRoleName', user.roleName);
+                    document.getElementById('editCanCreateDof').checked = user.canCreateDof === true;
+
+                    editSubmit.disabled = false;
+                }
+                catch (error) {
+                    editError.textContent = error.message;
+                    editError.classList.remove('d-none');
+                }
+                finally {
+                    editLoading.classList.add('d-none');
+                }
+            });
+        });
+
+        document.querySelectorAll('.password-user-button').forEach(function (button) {
+            button.addEventListener('click', function () {
+                document.getElementById('passwordUserId').value = button.dataset.id || '';
+                document.getElementById('passwordUserName').textContent =
+                    (button.dataset.fullName || 'Kullanıcı') + ' için yeni parola belirleyiniz.';
+            });
+        });
+    });
+</script>
+
+@if (ViewBag.OpenCreateModal == true)
+{
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            bootstrap.Modal.getOrCreateInstance(
+                document.getElementById('createUserModal')).show();
+        });
+    </script>
+}

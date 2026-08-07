@@ -1,0 +1,226 @@
+﻿using DofYonetimSistemi.Data;
+using DofYonetimSistemi.Models.Dof;
+using DofYonetimSistemi.Models.Identity;
+using DofYonetimSistemi.ViewModels.Dof;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+
+namespace DofYonetimSistemi.Controllers
+{
+    [Authorize]
+    public class DofRecordsController : Controller
+    {
+        private readonly ApplicationDbContext _context;
+        private readonly UserManager<ApplicationUser> _userManager;
+
+        public DofRecordsController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
+        {
+            _context = context;
+            _userManager = userManager;
+        }
+
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public async Task<IActionResult> Index(string? search, DofStatus? status)
+        {
+            var query = _context.DofRecords
+                .AsNoTracking()
+                .Include(x => x.Company)
+                .Include(x => x.ProductionSite)
+                .Include(x => x.Department)
+                .Include(x => x.CreatedByUser)
+                .AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                search = search.Trim();
+                query = query.Where(x => x.DofNumber.Contains(search) || x.Title.Contains(search));
+            }
+
+            if (status.HasValue)
+                query = query.Where(x => x.Status == status.Value);
+
+            ViewBag.Search = search;
+            ViewBag.Status = status;
+
+            return View(await query.OrderByDescending(x => x.CreatedAt).ToListAsync());
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Details(int id)
+        {
+            var record = await _context.DofRecords.AsNoTracking()
+                .Include(x => x.Company).Include(x => x.Factory)
+                .Include(x => x.ProductionSite).Include(x => x.Department)
+                .Include(x => x.CreatedByUser)
+                .Include(x => x.QualityApprovals).ThenInclude(x => x.DecidedByUser)
+                .FirstOrDefaultAsync(x => x.Id == id);
+
+            return record == null ? NotFound() : View(record);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> QualityApprovals()
+        {
+            var records = await _context.DofRecords.AsNoTracking()
+                .Where(x => x.Status == DofStatus.QualityApprovalPending)
+                .Include(x => x.Company).Include(x => x.ProductionSite)
+                .Include(x => x.Department).Include(x => x.CreatedByUser)
+                .OrderBy(x => x.CreatedAt).ToListAsync();
+
+            return View(records);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DecideQualityApproval(QualityApprovalViewModel model)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+            if (currentUser == null || !currentUser.IsActive)
+                return Forbid();
+
+            if (!ModelState.IsValid)
+            {
+                TempData["ErrorMessage"] = string.Join(" ", ModelState.Values
+                    .SelectMany(x => x.Errors).Select(x => x.ErrorMessage));
+                return RedirectToAction(nameof(Details), new { id = model.DofRecordId });
+            }
+
+            var record = await _context.DofRecords.FirstOrDefaultAsync(x => x.Id == model.DofRecordId);
+            if (record == null)
+                return NotFound();
+
+            if (record.Status != DofStatus.QualityApprovalPending)
+            {
+                TempData["ErrorMessage"] = "Bu DÖF kalite onayı aşamasında değildir veya daha önce karara bağlanmıştır.";
+                return RedirectToAction(nameof(Details), new { id = record.Id });
+            }
+
+            record.Status = model.Decision switch
+            {
+                QualityApprovalDecision.Approved => DofStatus.TemporaryActionPending,
+                QualityApprovalDecision.Rejected => DofStatus.Rejected,
+                QualityApprovalDecision.RevisionRequested => DofStatus.RevisionRequested,
+                _ => record.Status
+            };
+            record.UpdatedAt = DateTime.UtcNow;
+
+            _context.DofQualityApprovals.Add(new DofQualityApproval
+            {
+                DofRecordId = record.Id,
+                Decision = model.Decision!.Value,
+                Comment = model.Comment.Trim(),
+                DecidedByUserId = currentUser.Id,
+                DecidedAt = DateTime.UtcNow
+            });
+
+            await _context.SaveChangesAsync();
+            TempData["SuccessMessage"] = $"{record.DofNumber} için kalite kararı kaydedildi.";
+            return RedirectToAction(nameof(Details), new { id = record.Id });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Create()
+        {
+            var model = new CreateDofViewModel();
+            await PrepareFormAsync(model);
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(CreateDofViewModel model)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+            if (currentUser == null || !currentUser.IsActive)
+                return Forbid();
+
+            var isAdmin = await _userManager.IsInRoleAsync(currentUser, "SistemYoneticisi");
+            if (!currentUser.CanCreateDof && !isAdmin)
+                return Forbid();
+
+            if (model.DetectionDate.HasValue && model.DetectionDate.Value.Date > DateTime.Today)
+                ModelState.AddModelError(nameof(model.DetectionDate), "Tespit tarihi gelecekte olamaz.");
+
+            if (model.CompanyId.HasValue && model.CompanyId != currentUser.CompanyId && !isAdmin)
+                ModelState.AddModelError(nameof(model.CompanyId), "Yalnızca bağlı olduğunuz şirket için DÖF açabilirsiniz.");
+
+            if (model.ProductionSiteId.HasValue && model.ProductionSiteId != currentUser.ProductionSiteId && !isAdmin)
+                ModelState.AddModelError(nameof(model.ProductionSiteId), "Yalnızca bağlı olduğunuz üretim yeri için DÖF açabilirsiniz.");
+
+            if (model.FactoryId.HasValue && model.CompanyId.HasValue &&
+                !await _context.Factories.AnyAsync(x => x.Id == model.FactoryId && x.CompanyId == model.CompanyId && x.IsActive))
+                ModelState.AddModelError(nameof(model.FactoryId), "Seçilen fabrika bu şirkete bağlı değildir.");
+
+            if (model.ProductionSiteId.HasValue && model.FactoryId.HasValue &&
+                !await _context.ProductionSites.AnyAsync(x => x.Id == model.ProductionSiteId && x.FactoryId == model.FactoryId && x.IsActive))
+                ModelState.AddModelError(nameof(model.ProductionSiteId), "Seçilen üretim yeri bu fabrikaya bağlı değildir.");
+
+            if (model.DepartmentId.HasValue && model.ProductionSiteId.HasValue &&
+                !await _context.Departments.AnyAsync(x => x.Id == model.DepartmentId && x.ProductionSiteId == model.ProductionSiteId && x.IsActive))
+                ModelState.AddModelError(nameof(model.DepartmentId), "Seçilen departman bu üretim yerine bağlı değildir.");
+
+            if (!ModelState.IsValid)
+            {
+                await PrepareFormAsync(model);
+                return View(model);
+            }
+
+            var record = new DofRecord
+            {
+                DofNumber = await GenerateDofNumberAsync(),
+                CompanyId = model.CompanyId!.Value,
+                FactoryId = model.FactoryId!.Value,
+                ProductionSiteId = model.ProductionSiteId!.Value,
+                DepartmentId = model.DepartmentId!.Value,
+                ProcessSource = model.ProcessSource.Trim(),
+                DofType = model.DofType.Trim(),
+                Category = model.Category.Trim(),
+                NotificationMethod = model.NotificationMethod.Trim(),
+                DetectionDate = model.DetectionDate!.Value.Date,
+                Title = model.Title.Trim(),
+                Description = model.Description.Trim(),
+                Status = DofStatus.QualityApprovalPending,
+                CreatedByUserId = currentUser.Id,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.DofRecords.Add(record);
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = $"{record.DofNumber} numaralı DÖF kaydı oluşturuldu ve kalite onayına gönderildi.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        private async Task<string> GenerateDofNumberAsync()
+        {
+            var year = DateTime.Today.Year;
+            var prefix = $"DOF-{year}-";
+            var lastNumber = await _context.DofRecords
+                .Where(x => x.DofNumber.StartsWith(prefix))
+                .OrderByDescending(x => x.DofNumber)
+                .Select(x => x.DofNumber)
+                .FirstOrDefaultAsync();
+
+            var sequence = 1;
+            if (lastNumber != null && int.TryParse(lastNumber[prefix.Length..], out var parsed))
+                sequence = parsed + 1;
+
+            return $"{prefix}{sequence:000000}";
+        }
+
+        private async Task PrepareFormAsync(CreateDofViewModel model)
+        {
+            model.Companies = await _context.Companies.AsNoTracking().Where(x => x.IsActive)
+                .OrderBy(x => x.Name).Select(x => new SelectListItem(x.Name, x.Id.ToString())).ToListAsync();
+            model.Factories = await _context.Factories.AsNoTracking().Where(x => x.IsActive)
+                .OrderBy(x => x.Name).Select(x => new SelectListItem(x.Name, x.Id.ToString())).ToListAsync();
+            model.ProductionSites = await _context.ProductionSites.AsNoTracking().Where(x => x.IsActive)
+                .OrderBy(x => x.Name).Select(x => new SelectListItem(x.Name, x.Id.ToString())).ToListAsync();
+            model.Departments = await _context.Departments.AsNoTracking().Where(x => x.IsActive)
+                .OrderBy(x => x.Name).Select(x => new SelectListItem(x.Name, x.Id.ToString())).ToListAsync();
+        }
+    }
+}
