@@ -158,6 +158,19 @@ namespace DofYonetimSistemi.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
+                    b.Property<string>("TemporaryMeasureDecisionByUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("TemporaryMeasureDecisionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TemporaryMeasureNotRequiredReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<bool?>("TemporaryMeasureRequired")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -181,7 +194,65 @@ namespace DofYonetimSistemi.Migrations
 
                     b.HasIndex("ProductionSiteId");
 
+                    b.HasIndex("TemporaryMeasureDecisionByUserId");
+
                     b.ToTable("DofRecords");
+                });
+
+            modelBuilder.Entity("DofYonetimSistemi.Models.Dof.TemporaryMeasure", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("ActualCompletionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CompletedByUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("CompletionDescription")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("DofRecordId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("PlannedCompletionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ResponsibleUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompletedByUserId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("DofRecordId");
+
+                    b.HasIndex("ResponsibleUserId");
+
+                    b.ToTable("TemporaryMeasures");
                 });
 
             modelBuilder.Entity("DofYonetimSistemi.Models.Identity.ApplicationUser", b =>
@@ -775,6 +846,11 @@ namespace DofYonetimSistemi.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("DofYonetimSistemi.Models.Identity.ApplicationUser", "TemporaryMeasureDecisionByUser")
+                        .WithMany()
+                        .HasForeignKey("TemporaryMeasureDecisionByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Company");
 
                     b.Navigation("CreatedByUser");
@@ -784,6 +860,42 @@ namespace DofYonetimSistemi.Migrations
                     b.Navigation("Factory");
 
                     b.Navigation("ProductionSite");
+
+                    b.Navigation("TemporaryMeasureDecisionByUser");
+                });
+
+            modelBuilder.Entity("DofYonetimSistemi.Models.Dof.TemporaryMeasure", b =>
+                {
+                    b.HasOne("DofYonetimSistemi.Models.Identity.ApplicationUser", "CompletedByUser")
+                        .WithMany()
+                        .HasForeignKey("CompletedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DofYonetimSistemi.Models.Identity.ApplicationUser", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DofYonetimSistemi.Models.Dof.DofRecord", "DofRecord")
+                        .WithMany("TemporaryMeasures")
+                        .HasForeignKey("DofRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DofYonetimSistemi.Models.Identity.ApplicationUser", "ResponsibleUser")
+                        .WithMany()
+                        .HasForeignKey("ResponsibleUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CompletedByUser");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("DofRecord");
+
+                    b.Navigation("ResponsibleUser");
                 });
 
             modelBuilder.Entity("DofYonetimSistemi.Models.Identity.ApplicationUser", b =>
@@ -955,6 +1067,8 @@ namespace DofYonetimSistemi.Migrations
                     b.Navigation("DepartmentAssignments");
 
                     b.Navigation("QualityApprovals");
+
+                    b.Navigation("TemporaryMeasures");
                 });
 
             modelBuilder.Entity("DofYonetimSistemi.Models.Identity.ApplicationUser", b =>

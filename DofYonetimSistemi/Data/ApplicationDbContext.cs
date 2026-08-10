@@ -39,6 +39,10 @@ namespace DofYonetimSistemi.Data
         public DbSet<DofRecord> DofRecords { get; set; } = null!;
         public DbSet<DofQualityApproval> DofQualityApprovals { get; set; } = null!;
         public DbSet<DofDepartmentAssignment> DofDepartmentAssignments { get; set; } = null!;
+        public DbSet<TemporaryMeasure> TemporaryMeasures { get; set; } = null!;
+
+
+
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -199,6 +203,46 @@ namespace DofYonetimSistemi.Data
                 .WithMany()
                 .HasForeignKey(x => x.AssignedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            //Bu ilişki, geçici önlemin gerekli olup olmadığı
+            //kararını veren kullanıcıyı bağlar.
+            modelBuilder.Entity<DofRecord>()
+                .HasOne(x => x.TemporaryMeasureDecisionByUser)
+                .WithMany()
+                .HasForeignKey(x => x.TemporaryMeasureDecisionByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            //Bir DÖF → Birden fazla geçici önlem
+            modelBuilder.Entity<TemporaryMeasure>()
+                .HasOne(x => x.DofRecord)
+                .WithMany(x => x.TemporaryMeasures)
+                .HasForeignKey(x => x.DofRecordId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            //Bu ilişki, geçici önlemi uygulamakla
+            //sorumlu kullanıcıyı belirtir.
+            modelBuilder.Entity<TemporaryMeasure>()
+                .HasOne(x => x.ResponsibleUser)
+                .WithMany()
+                .HasForeignKey(x => x.ResponsibleUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            //Bu bağlantı, önlemi gerçekten
+            //tamamlayan kullanıcıyı tutar.
+            modelBuilder.Entity<TemporaryMeasure>()
+                .HasOne(x => x.CompletedByUser)
+                .WithMany()
+                .HasForeignKey(x => x.CompletedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            //Bu bağlantı, geçici önlem kaydını
+            //sisteme ekleyen kullanıcıyı tutar.
+            modelBuilder.Entity<TemporaryMeasure>()
+                .HasOne(x => x.CreatedByUser)
+                .WithMany()
+                .HasForeignKey(x => x.CreatedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
 
 
         }

@@ -69,5 +69,25 @@ namespace DofYonetimSistemi.Models.Dof
 
         public ICollection<DofQualityApproval> QualityApprovals { get; set; } = new List<DofQualityApproval>();
         public ICollection<DofDepartmentAssignment> DepartmentAssignments { get; set; } = new List<DofDepartmentAssignment>();
+
+        [Display(Name = "Geçici Önlem Gerekli mi?")]
+        public bool? TemporaryMeasureRequired { get; set; }
+
+        [StringLength(2000)]
+        [Display(Name = "Geçici Önlem Gerekli Değil Gerekçesi")]
+        public string? TemporaryMeasureNotRequiredReason { get; set; }
+
+        [Display(Name = "Geçici Önlem Kararını Veren Kullanıcı")]
+        public string? TemporaryMeasureDecisionByUserId { get; set; }
+
+        [ForeignKey(nameof(TemporaryMeasureDecisionByUserId))] 
+        public ApplicationUser? TemporaryMeasureDecisionByUser { get; set; }
+
+        [Display(Name = "Geçici Önlem Karar Tarihi")]
+        public DateTime? TemporaryMeasureDecisionDate { get; set; }
+
+        public ICollection<TemporaryMeasure> TemporaryMeasures { get; set; } = new List<TemporaryMeasure>();
+
+
     }
 }

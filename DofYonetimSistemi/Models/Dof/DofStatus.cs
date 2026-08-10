@@ -22,6 +22,9 @@ namespace DofYonetimSistemi.Models.Dof
         [Display(Name = "Geçici Önlem Bekliyor")]
         TemporaryActionPending = 5,
 
+        [Display(Name = "Çözüm Ekibi Ataması Bekliyor")]
+        SolutionTeamAssignmentPending = 13,
+
         [Display(Name = "Aksiyon Planı Bekliyor")]
         ActionPlanPending = 6,
 

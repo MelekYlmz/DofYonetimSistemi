@@ -76,3 +76,9 @@
     background-color: #dcfce7;
     border-color: #86efac;
 }
+
+.dof-status-SolutionTeamAssignmentPending {
+    color: #112E81;
+    background-color: #D0E7E6;
+    border-color: #112E81;
+}

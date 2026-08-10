@@ -51,25 +51,66 @@ namespace DofYonetimSistemi.Controllers
         [HttpGet]
         public async Task<IActionResult> Details(int id)
         {
-            var record = await _context.DofRecords.AsNoTracking()
-                .Include(x => x.Company).Include(x => x.Factory)
-                .Include(x => x.ProductionSite).Include(x => x.Department)
+            var record = await _context.DofRecords
+                .AsNoTracking()
+                .Include(x => x.Company)
+                .Include(x => x.Factory)
+                .Include(x => x.ProductionSite)
+                .Include(x => x.Department)
                 .Include(x => x.CreatedByUser)
-                .Include(x => x.QualityApprovals).ThenInclude(x => x.DecidedByUser)
-                .Include(x => x.DepartmentAssignments).ThenInclude(x => x.AssignedManager)
-                .Include(x => x.DepartmentAssignments).ThenInclude(x => x.AssignedByUser)
+                .Include(x => x.QualityApprovals)
+                    .ThenInclude(x => x.DecidedByUser)
+                .Include(x => x.DepartmentAssignments)
+                    .ThenInclude(x => x.AssignedManager)
+                .Include(x => x.DepartmentAssignments)
+                    .ThenInclude(x => x.AssignedByUser)
+                .Include(x => x.TemporaryMeasureDecisionByUser)
+                .Include(x => x.TemporaryMeasures)
+                    .ThenInclude(x => x.ResponsibleUser)
+                .Include(x => x.TemporaryMeasures)
+                    .ThenInclude(x => x.CompletedByUser)
+                .Include(x => x.TemporaryMeasures)
+                    .ThenInclude(x => x.CreatedByUser)
                 .FirstOrDefaultAsync(x => x.Id == id);
 
-            if (record != null && record.Status == DofStatus.DepartmentAssignmentPending)
+            if (record != null &&
+                record.Status == DofStatus.DepartmentAssignmentPending)
             {
-                ViewBag.DepartmentManagers = await _context.Users.AsNoTracking()
-                    .Where(x => x.IsActive && x.DepartmentId == record.DepartmentId)
-                    .OrderBy(x => x.FirstName).ThenBy(x => x.LastName)
-                    .Select(x => new SelectListItem(x.FirstName + " " + x.LastName, x.Id))
-                    .ToListAsync();
+                ViewBag.DepartmentManagers =
+                    await _context.Users
+                        .AsNoTracking()
+                        .Where(x =>
+                            x.IsActive &&
+                            x.DepartmentId == record.DepartmentId)
+                        .OrderBy(x => x.FirstName)
+                        .ThenBy(x => x.LastName)
+                        .Select(x => new SelectListItem(
+                            x.FirstName + " " + x.LastName,
+                            x.Id))
+                        .ToListAsync();
             }
 
-            return record == null ? NotFound() : View(record);
+            if (record != null &&
+                record.Status == DofStatus.TemporaryActionPending &&
+                record.TemporaryMeasureRequired == true)
+            {
+                ViewBag.TemporaryMeasureResponsibleUsers =
+                    await _context.Users
+                        .AsNoTracking()
+                        .Where(x =>
+                            x.IsActive &&
+                            x.DepartmentId == record.DepartmentId)
+                        .OrderBy(x => x.FirstName)
+                        .ThenBy(x => x.LastName)
+                        .Select(x => new SelectListItem(
+                            x.FirstName + " " + x.LastName,
+                            x.Id))
+                        .ToListAsync();
+            }
+
+            return record == null
+                ? NotFound()
+                : View(record);
         }
 
         [HttpGet]
@@ -177,6 +218,356 @@ namespace DofYonetimSistemi.Controllers
 
             TempData["SuccessMessage"] = $"{record.DofNumber}, {manager.FullName} kullanıcısına atandı.";
             return RedirectToAction(nameof(Details), new { id = record.Id });
+
+
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DecideTemporaryMeasure(
+            TemporaryMeasureDecisionViewModel model)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+
+            if (currentUser == null || !currentUser.IsActive)
+                return Forbid();
+
+            var record = await _context.DofRecords
+                .FirstOrDefaultAsync(x => x.Id == model.DofRecordId);
+
+            if (record == null)
+                return NotFound();
+
+            if (record.Status != DofStatus.TemporaryActionPending)
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Bu DÖF geçici önlem aşamasında değildir.");
+            }
+
+            var isAdmin = await _userManager.IsInRoleAsync(
+                currentUser,
+                "SistemYoneticisi");
+
+            var isAssignedManager = 
+                await _context.DofDepartmentAssignments.AnyAsync(x=>
+                x.DofRecordId == record.Id &&
+                x.AssignedManagerId == currentUser.Id);
+
+            if(!isAdmin && !isAssignedManager)
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Bu DÖF için geçici önlem kararı verme yetkiniz bulunmamaktadır");
+            }
+
+            if(model.TemporaryMeasureRequired == false &&
+                string.IsNullOrWhiteSpace(model.NotRequiredReason))
+            {
+                ModelState.AddModelError(
+                    nameof(model.NotRequiredReason),
+                    "Geçici önlem gerekli değilse gerekçe yazılmalıdır.");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                TempData["ErrorMessage"] = string.Join(
+                    " ",
+                    ModelState.Values
+                    .SelectMany(x => x.Errors)
+                    .Select(x => x.ErrorMessage));
+
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = record.Id });
+            }
+
+            record.TemporaryMeasureRequired = model.TemporaryMeasureRequired!.Value;
+
+            record.TemporaryMeasureNotRequiredReason =
+                model.TemporaryMeasureRequired == false
+                ? model.NotRequiredReason!.Trim()
+                : null;
+
+            record.TemporaryMeasureDecisionByUserId = currentUser.Id;
+            record.TemporaryMeasureDecisionDate = DateTime.UtcNow;
+            record.UpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccesMessage"] =
+                model.TemporaryMeasureRequired == true
+                ? "Geçici önlem gerekli kararı kaydedildi."
+                : "Geçici önlem gerekli değil kararı gerekçesiyle kaydedildi.";
+
+            return RedirectToAction(
+                nameof(Details),
+                new { id = record.Id });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AddTemporaryMeasure(
+        CreateTemporaryMeasureViewModel model)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+
+            if (currentUser == null || !currentUser.IsActive)
+                return Forbid();
+
+            var record = await _context.DofRecords
+                .FirstOrDefaultAsync(x => x.Id == model.DofRecordId);
+
+            if (record == null)
+                return NotFound();
+
+            if (record.Status != DofStatus.TemporaryActionPending)
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Bu DÖF geçici önlem aşamasında değildir.");
+            }
+
+            if (record.TemporaryMeasureRequired != true)
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Bu DÖF için geçici önlem gerekli kararı verilmemiştir.");
+            }
+
+            var isAdmin = await _userManager.IsInRoleAsync(
+                currentUser,
+                "SistemYoneticisi");
+
+            var isAssignedManager =
+                await _context.DofDepartmentAssignments.AnyAsync(x =>
+                    x.DofRecordId == record.Id &&
+                    x.AssignedManagerId == currentUser.Id);
+
+            if (!isAdmin && !isAssignedManager)
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Bu DÖF'e geçici önlem ekleme yetkiniz bulunmamaktadır.");
+            }
+
+            var responsibleUser = await _context.Users
+                .FirstOrDefaultAsync(x =>
+                    x.Id == model.ResponsibleUserId &&
+                    x.IsActive &&
+                    x.DepartmentId == record.DepartmentId);
+
+            if (responsibleUser == null)
+            {
+                ModelState.AddModelError(
+                    nameof(model.ResponsibleUserId),
+                    "Seçilen sorumlu kullanıcı geçerli değildir.");
+            }
+
+            if (model.PlannedCompletionDate.HasValue &&
+                model.PlannedCompletionDate.Value.Date < DateTime.UtcNow.Date)
+            {
+                ModelState.AddModelError(
+                    nameof(model.PlannedCompletionDate),
+                    "Planlanan bitiş tarihi geçmiş bir tarih olamaz.");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                TempData["ErrorMessage"] = string.Join(
+                    " ",
+                    ModelState.Values
+                        .SelectMany(x => x.Errors)
+                        .Select(x => x.ErrorMessage));
+
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = record.Id });
+            }
+
+            var temporaryMeasure = new TemporaryMeasure
+            {
+                DofRecordId = record.Id,
+                Description = model.Description.Trim(),
+                ResponsibleUserId = responsibleUser!.Id,
+                PlannedCompletionDate =
+                    model.PlannedCompletionDate!.Value.Date,
+                Status = TemporaryMeasureStatus.Pending,
+                CreatedByUserId = currentUser.Id,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.TemporaryMeasures.Add(temporaryMeasure);
+
+            record.UpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] =
+                "Geçici önlem başarıyla eklendi.";
+
+            return RedirectToAction(
+                nameof(Details),
+                new { id = record.Id });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CompleteTemporaryMeasure(
+        CompleteTemporaryMeasureViewModel model)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+
+            if (currentUser == null || !currentUser.IsActive)
+                return Forbid();
+
+            var temporaryMeasure = await _context.TemporaryMeasures
+                .Include(x => x.DofRecord)
+                .FirstOrDefaultAsync(x =>
+                    x.Id == model.TemporaryMeasureId);
+
+            if (temporaryMeasure == null)
+                return NotFound();
+
+            var record = temporaryMeasure.DofRecord;
+
+            if (record.Status != DofStatus.TemporaryActionPending)
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Bu DÖF geçici önlem aşamasında değildir.");
+            }
+
+            if (temporaryMeasure.Status != TemporaryMeasureStatus.Pending)
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Bu geçici önlem daha önce tamamlanmıştır.");
+            }
+
+            var isAdmin = await _userManager.IsInRoleAsync(
+                currentUser,
+                "SistemYoneticisi");
+
+            var isResponsibleUser =
+                temporaryMeasure.ResponsibleUserId == currentUser.Id;
+
+            if (!isAdmin && !isResponsibleUser)
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Bu geçici önlemi tamamlama yetkiniz bulunmamaktadır.");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                TempData["ErrorMessage"] = string.Join(
+                    " ",
+                    ModelState.Values
+                        .SelectMany(x => x.Errors)
+                        .Select(x => x.ErrorMessage));
+
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = record.Id });
+            }
+
+            temporaryMeasure.CompletionDescription =
+                model.CompletionDescription.Trim();
+
+            temporaryMeasure.ActualCompletionDate = DateTime.UtcNow;
+            temporaryMeasure.CompletedByUserId = currentUser.Id;
+            temporaryMeasure.Status = TemporaryMeasureStatus.Completed;
+
+            record.UpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] =
+                "Geçici önlem başarıyla tamamlandı.";
+
+            return RedirectToAction(
+                nameof(Details),
+                new { id = record.Id });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> FinishTemporaryMeasureStage(int id)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+
+            if (currentUser == null || !currentUser.IsActive)
+                return Forbid();
+
+            var record = await _context.DofRecords
+                .Include(x => x.TemporaryMeasures)
+                .FirstOrDefaultAsync(x => x.Id == id);
+
+            if (record == null)
+                return NotFound();
+
+            if (record.Status != DofStatus.TemporaryActionPending)
+            {
+                TempData["ErrorMessage"] =
+                    "Bu DÖF geçici önlem aşamasında değildir.";
+
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            var isAdmin = await _userManager.IsInRoleAsync(
+                currentUser,
+                "SistemYoneticisi");
+
+            var isAssignedManager =
+                await _context.DofDepartmentAssignments.AnyAsync(x =>
+                    x.DofRecordId == record.Id &&
+                    x.AssignedManagerId == currentUser.Id);
+
+            if (!isAdmin && !isAssignedManager)
+            {
+                TempData["ErrorMessage"] =
+                    "Geçici önlem aşamasını tamamlama yetkiniz bulunmamaktadır.";
+
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            if (record.TemporaryMeasureRequired == null)
+            {
+                TempData["ErrorMessage"] =
+                    "Önce geçici önlem gerekliliği hakkında karar verilmelidir.";
+
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            if (record.TemporaryMeasureRequired == true)
+            {
+                if (!record.TemporaryMeasures.Any())
+                {
+                    TempData["ErrorMessage"] =
+                        "Aşama tamamlanmadan önce en az bir geçici önlem eklenmelidir.";
+
+                    return RedirectToAction(nameof(Details), new { id });
+                }
+
+                if (record.TemporaryMeasures.Any(x =>
+                    x.Status != TemporaryMeasureStatus.Completed))
+                {
+                    TempData["ErrorMessage"] =
+                        "Bütün geçici önlemler tamamlanmadan sonraki aşamaya geçilemez.";
+
+                    return RedirectToAction(nameof(Details), new { id });
+                }
+            }
+
+            record.Status = DofStatus.SolutionTeamAssignmentPending;
+            record.UpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] =
+              "Geçici önlem aşaması tamamlandı. DÖF çözüm ekibi ataması aşamasına geçirildi.";
+            return RedirectToAction(nameof(Details), new { id });
         }
 
         [HttpGet]
