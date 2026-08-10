@@ -5,6 +5,7 @@
 @model DofRecord
 @functions {
     string DisplayName(Enum value) => value.GetType().GetMember(value.ToString()).First().GetCustomAttribute<DisplayAttribute>()?.Name ?? value.ToString();
+    string StatusClass(DofStatus status) => $"dof-status-badge dof-status-{status}";
 }
 @{
     ViewData["Title"] = $"{Model.DofNumber} Detayı";
@@ -12,7 +13,7 @@
 
 <div class="container py-4">
     <div class="d-flex justify-content-between align-items-start mb-4">
-        <div><div class="text-muted">@Model.DofNumber</div><h2 class="mb-1">@Model.Title</h2><span class="badge bg-primary">@DisplayName(Model.Status)</span></div>
+        <div><div class="text-muted">@Model.DofNumber</div><h2 class="mb-1">@Model.Title</h2><span class="badge @StatusClass(Model.Status)">@DisplayName(Model.Status)</span></div>
         <a asp-action="Index" class="btn btn-outline-secondary">DÖF Listesine Dön</a>
     </div>
 

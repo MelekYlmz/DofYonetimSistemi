@@ -4,7 +4,7 @@
 @model IEnumerable<DofRecord>
 @functions {
     string StatusText(DofStatus status) => status.GetType().GetMember(status.ToString()).First().GetCustomAttribute<DisplayAttribute>()?.Name ?? status.ToString();
-    string StatusClass(DofStatus status) => status switch { DofStatus.Closed => "bg-success", DofStatus.Rejected => "bg-danger", DofStatus.RevisionRequested => "bg-warning text-dark", _ => "bg-primary" };
+    string StatusClass(DofStatus status) => $"dof-status-badge dof-status-{status}";
 }
 @{
     ViewData["Title"] = "DÖF Kayıtları";
@@ -19,10 +19,13 @@
     <form method="get" class="card card-body shadow-sm mb-4">
         <div class="row g-2">
             <div class="col-md-6"><input name="search" value="@ViewBag.Search" class="form-control" placeholder="DÖF numarası veya başlık ara" /></div>
-            <div class="col-md-4"><select name="status" class="form-select"><option value="">Tüm süreçler</option>@foreach (var item in Html.GetEnumSelectList<DofStatus>()) {
-            <option value="@item.Value" selected="@(ViewBag.Status != null && (int)ViewBag.Status == int.Parse(item.Value))">@item.Text</option>
-                        }
-</select></div>
+            <div class="col-md-4">
+                <select name="status" class="form-select">
+                    <option value="">Tüm süreçler</option>@foreach (var item in Html.GetEnumSelectList<DofStatus>()) {
+                    <option value="@item.Value" selected="@(ViewBag.Status != null && (int)ViewBag.Status == int.Parse(item.Value))">@item.Text</option>
+                                        }
+                </select>
+            </div>
             <div class="col-md-2 d-grid"><button class="btn btn-outline-primary">Filtrele</button></div>
         </div>
     </form>
