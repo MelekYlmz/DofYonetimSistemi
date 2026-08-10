@@ -101,9 +101,19 @@
                     </div>
                 </div>
             }
-            else
+            else if (Model.Status != DofStatus.RevisionRequested)
             {
                 <div class="alert alert-secondary">Bu kayıt kalite onayı aşamasında değildir.</div>
+            }
+            @if (Model.Status == DofStatus.RevisionRequested)
+            {
+                <div class="card shadow-sm border-warning mb-4">
+                    <div class="card-header fw-semibold">Düzenleme Bekleniyor</div>
+                    <div class="card-body">
+                        <p class="text-muted">Kalitenin belirttiği gerekçeye göre DÖF bilgilerini güncelleyip yeniden kalite onayına gönderebilirsin.</p>
+                        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning w-100">DÖF'ü Düzenle</a>
+                    </div>
+                </div>
             }
             @if (Model.Status == DofStatus.DepartmentAssignmentPending)
             {
@@ -133,6 +143,12 @@
                 <div class="card-body">
                     <small class="text-muted d-block">Oluşturan</small><div class="mb-3">@Model.CreatedByUser.FullName</div>
                     <small class="text-muted d-block">Oluşturulma Tarihi</small><div>@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</div>
+                    @if (Model.UpdatedAt.HasValue)
+                    {
+                        <small class="text-muted d-block mt-3">Son Güncellenme / Yeniden Gönderim</small>
+                    
+                        <div>@Model.UpdatedAt.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</div>
+                    }
                 </div>
             </div>
         </div>

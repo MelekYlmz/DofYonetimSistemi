@@ -148,7 +148,10 @@ namespace DofYonetimSistemi.Controllers
                 ModelState.AddModelError(string.Empty, "Bu DÖF departman ataması aşamasında değildir.");
 
             var manager = await _context.Users.FirstOrDefaultAsync(x =>
-                x.Id == model.AssignedManagerId && x.IsActive && x.DepartmentId == record.DepartmentId);
+                x.Id == model.AssignedManagerId &&
+                x.IsActive &&
+                x.DepartmentId == record.DepartmentId);
+
             if (manager == null)
                 ModelState.AddModelError(nameof(model.AssignedManagerId), "Seçilen kullanıcı ilgili departmanda aktif değildir.");
 
@@ -249,6 +252,117 @@ namespace DofYonetimSistemi.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        [HttpGet]
+        public async Task<IActionResult> Edit(int id)
+        {
+            var record = await _context.DofRecords.AsNoTracking()
+                .Include(x => x.QualityApprovals)
+                .FirstOrDefaultAsync(x => x.Id == id);
+
+            if (record == null)
+                return NotFound();
+
+            if (record.Status != DofStatus.RevisionRequested)
+            {
+                TempData["ErrorMessage"] = "Yalnızca düzenleme bekleyen DÖF kayıtları düzenlenebilir.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            var model = new EditDofViewModel
+            {
+                Id = record.Id,
+                DofNumber = record.DofNumber,
+                RevisionReason = record.QualityApprovals
+                    .Where(x => x.Decision == QualityApprovalDecision.RevisionRequested)
+                    .OrderByDescending(x => x.DecidedAt)
+                    .Select(x => x.Comment)
+                    .FirstOrDefault() ?? string.Empty,
+                CompanyId = record.CompanyId,
+                FactoryId = record.FactoryId,
+                ProductionSiteId = record.ProductionSiteId,
+                DepartmentId = record.DepartmentId,
+                ProcessSource = record.ProcessSource,
+                DofType = record.DofType,
+                Category = record.Category,
+                NotificationMethod = record.NotificationMethod,
+                DetectionDate = record.DetectionDate,
+                Title = record.Title,
+                Description = record.Description
+            };
+
+            await PrepareEditFormAsync(model);
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(EditDofViewModel model)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+            if (currentUser == null || !currentUser.IsActive)
+                return Forbid();
+
+            var record = await _context.DofRecords
+                .Include(x => x.QualityApprovals)
+                .FirstOrDefaultAsync(x => x.Id == model.Id);
+
+            if (record == null)
+                return NotFound();
+
+            if (record.Status != DofStatus.RevisionRequested)
+            {
+                TempData["ErrorMessage"] = "Bu DÖF artık düzenleme aşamasında değildir.";
+                return RedirectToAction(nameof(Details), new { id = record.Id });
+            }
+
+            model.DofNumber = record.DofNumber;
+            model.RevisionReason = record.QualityApprovals
+                .Where(x => x.Decision == QualityApprovalDecision.RevisionRequested)
+                .OrderByDescending(x => x.DecidedAt)
+                .Select(x => x.Comment)
+                .FirstOrDefault() ?? string.Empty;
+
+            if (model.DetectionDate.HasValue && model.DetectionDate.Value.Date > DateTime.Today)
+                ModelState.AddModelError(nameof(model.DetectionDate), "Tespit tarihi gelecekte olamaz.");
+
+            if (model.FactoryId.HasValue && model.CompanyId.HasValue &&
+                !await _context.Factories.AnyAsync(x => x.Id == model.FactoryId && x.CompanyId == model.CompanyId && x.IsActive))
+                ModelState.AddModelError(nameof(model.FactoryId), "Seçilen fabrika bu şirkete bağlı değildir.");
+
+            if (model.ProductionSiteId.HasValue && model.FactoryId.HasValue &&
+                !await _context.ProductionSites.AnyAsync(x => x.Id == model.ProductionSiteId && x.FactoryId == model.FactoryId && x.IsActive))
+                ModelState.AddModelError(nameof(model.ProductionSiteId), "Seçilen üretim yeri bu fabrikaya bağlı değildir.");
+
+            if (model.DepartmentId.HasValue && model.ProductionSiteId.HasValue &&
+                !await _context.Departments.AnyAsync(x => x.Id == model.DepartmentId && x.ProductionSiteId == model.ProductionSiteId && x.IsActive))
+                ModelState.AddModelError(nameof(model.DepartmentId), "Seçilen departman bu üretim yerine bağlı değildir.");
+
+            if (!ModelState.IsValid)
+            {
+                await PrepareEditFormAsync(model);
+                return View(model);
+            }
+
+            record.CompanyId = model.CompanyId!.Value;
+            record.FactoryId = model.FactoryId!.Value;
+            record.ProductionSiteId = model.ProductionSiteId!.Value;
+            record.DepartmentId = model.DepartmentId!.Value;
+            record.ProcessSource = model.ProcessSource.Trim();
+            record.DofType = model.DofType.Trim();
+            record.Category = model.Category.Trim();
+            record.NotificationMethod = model.NotificationMethod.Trim();
+            record.DetectionDate = model.DetectionDate!.Value.Date;
+            record.Title = model.Title.Trim();
+            record.Description = model.Description.Trim();
+            record.Status = DofStatus.QualityApprovalPending;
+            record.UpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = $"{record.DofNumber} güncellendi ve yeniden kalite onayına gönderildi.";
+            return RedirectToAction(nameof(Details), new { id = record.Id });
+        }
+
         private async Task<string> GenerateDofNumberAsync()
         {
             var year = DateTime.Today.Year;
@@ -267,6 +381,18 @@ namespace DofYonetimSistemi.Controllers
         }
 
         private async Task PrepareFormAsync(CreateDofViewModel model)
+        {
+            model.Companies = await _context.Companies.AsNoTracking().Where(x => x.IsActive)
+                .OrderBy(x => x.Name).Select(x => new SelectListItem(x.Name, x.Id.ToString())).ToListAsync();
+            model.Factories = await _context.Factories.AsNoTracking().Where(x => x.IsActive)
+                .OrderBy(x => x.Name).Select(x => new SelectListItem(x.Name, x.Id.ToString())).ToListAsync();
+            model.ProductionSites = await _context.ProductionSites.AsNoTracking().Where(x => x.IsActive)
+                .OrderBy(x => x.Name).Select(x => new SelectListItem(x.Name, x.Id.ToString())).ToListAsync();
+            model.Departments = await _context.Departments.AsNoTracking().Where(x => x.IsActive)
+                .OrderBy(x => x.Name).Select(x => new SelectListItem(x.Name, x.Id.ToString())).ToListAsync();
+        }
+
+        private async Task PrepareEditFormAsync(EditDofViewModel model)
         {
             model.Companies = await _context.Companies.AsNoTracking().Where(x => x.IsActive)
                 .OrderBy(x => x.Name).Select(x => new SelectListItem(x.Name, x.Id.ToString())).ToListAsync();
