@@ -125,6 +125,22 @@ namespace DofYonetimSistemi.Controllers
             return View(records);
         }
 
+        [HttpGet]
+        public async Task<IActionResult> TemporaryMeasures()
+        {
+            var records = await _context.DofRecords
+                .AsNoTracking()
+                .Where(x => x.Status == DofStatus.TemporaryActionPending)
+                .Include(x => x.Company)
+                .Include(x => x.ProductionSite)
+                .Include(x => x.Department)
+                .Include(x => x.CreatedByUser)
+                .OrderBy(x => x.CreatedAt)
+                .ToListAsync();
+
+            return View(records);
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DecideQualityApproval(QualityApprovalViewModel model)

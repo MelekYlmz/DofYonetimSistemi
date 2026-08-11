@@ -80,7 +80,7 @@ namespace DofYonetimSistemi.Data
             {
                 company = new Company
                 {
-                    Name = "Metal Matris",
+                    Name = "Yılmaz Sanayi ve Ticaret A.Ş.",
                     Code = "MM",
                     IsActive = true
                 };

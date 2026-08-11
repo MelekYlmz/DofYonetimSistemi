@@ -11,10 +11,14 @@
     var isQualityApprovals = string.IsNullOrEmpty(currentArea)
         && currentController.Equals("DofRecords", StringComparison.OrdinalIgnoreCase)
         && currentAction.Equals("QualityApprovals", StringComparison.OrdinalIgnoreCase);
+    var isTemporaryMeasures = string.IsNullOrEmpty(currentArea)
+        && currentController.Equals("DofRecords", StringComparison.OrdinalIgnoreCase)
+        && currentAction.Equals("TemporaryMeasures", StringComparison.OrdinalIgnoreCase);
     var isDofRecords = string.IsNullOrEmpty(currentArea)
         && currentController.Equals("DofRecords", StringComparison.OrdinalIgnoreCase)
         && !isDofCreate
-        && !isQualityApprovals;
+        && !isQualityApprovals
+        && !isTemporaryMeasures;
     var isUserManagement = currentArea.Equals("Admin", StringComparison.OrdinalIgnoreCase)
         && currentController.Equals("Users", StringComparison.OrdinalIgnoreCase);
 }
@@ -22,7 +26,7 @@
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />    
     <title>@ViewData["Title"] - DÖF Yönetim Sistemi</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -41,8 +45,12 @@
                     <a class="@(isDofRecords ? "active" : null)" asp-area="" asp-controller="DofRecords" asp-action="Index"><i>▤</i>DÖF Kayıtları</a>
                     <span class="sidebar-label">SÜREÇ YÖNETİMİ</span>
                     <a class="@(isQualityApprovals ? "active" : null)" asp-area="" asp-controller="DofRecords" asp-action="QualityApprovals"><i>✓</i>Kalite Onayları</a>
-                    <a class="coming" href="#"><i>◷</i>Geçici Önlemler<em>Yakında</em></a>
-                    <a class="coming" href="#"><i>◇</i>Risk Değerlendirme<em>Yakında</em></a>
+                    <a class="@(isTemporaryMeasures ? "active" : null)"
+                       asp-area=""
+                       asp-controller="DofRecords"
+                       asp-action="TemporaryMeasures">
+                        <i>◷</i>Geçici Önlemler
+                    </a>    
                     <a class="coming" href="#"><i>⌕</i>Kök Neden Analizi<em>Yakında</em></a>
                     <a class="coming" href="#"><i>☷</i>Aksiyon Planları<em>Yakında</em></a>
                     <a class="coming" href="#"><i>○</i>Kapatma İşlemleri<em>Yakında</em></a>
@@ -53,8 +61,32 @@
                 <form class="sidebar-logout" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post"><button type="submit"><i>↪</i> Güvenli Çıkış</button></form>
             </aside>
             <div class="admin-main">
-                <header class="admin-topbar"><button type="button" class="sidebar-toggle" onclick="document.getElementById('adminSidebar').classList.toggle('open')">☰</button><div><small>Bugün</small><b>@DateTime.Now.ToString("dd MMMM yyyy", new System.Globalization.CultureInfo("tr-TR"))</b></div><span class="topbar-divider"></span><div class="topbar-user"><span>@(User.Identity?.Name?.Substring(0, 1).ToUpper() ?? "A")</span><div><b>@User.Identity?.Name</b><small>Sistem Yöneticisi</small></div></div></header>
-                <main class="admin-content" role="main">@RenderBody()</main>
+                <header class="admin-topbar">
+                    <button type="button"
+                            class="sidebar-toggle"
+                            aria-label="Menüyü daralt veya genişlet"
+                            onclick="toggleSidebar()">
+                        ☰
+                    </button>
+                    <div>
+                        <small>Bugün</small>
+                        <b>@DateTime.Now.ToString("dd MMMM yyyy", new System.Globalization.CultureInfo("tr-TR"))</b>
+                    </div>
+
+                    <span class="topbar-divider"></span>
+
+                    <div class="topbar-user">
+                        <span>@(User.Identity?.Name?.Substring(0, 1).ToUpper() ?? "A")</span>
+                        <div>
+                            <b>@User.Identity?.Name</b>
+                            <small>Sistem Yöneticisi</small>
+                        </div>
+                    </div>
+                </header>
+
+                <main class="admin-content" role="main">
+                    @RenderBody()
+                </main>
             </div>
         </div>
     }
@@ -66,6 +98,26 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <script>
+        function toggleSidebar() {
+            document.body.classList.toggle('sidebar-collapsed');
+
+            const isCollapsed =
+                document.body.classList.contains('sidebar-collapsed');
+
+            localStorage.setItem('sidebarCollapsed', isCollapsed);
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const isCollapsed =
+                localStorage.getItem('sidebarCollapsed') === 'true';
+
+            if (isCollapsed) {
+                document.body.classList.add('sidebar-collapsed');
+            }
+        });
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
