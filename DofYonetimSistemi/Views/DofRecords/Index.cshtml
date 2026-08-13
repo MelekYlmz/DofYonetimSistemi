@@ -38,8 +38,7 @@
                     {
                         <tr><td colspan="8" class="text-center text-muted py-5">Henüz kriterlere uygun DÖF kaydı bulunmuyor.</td></tr>
                     }
-                    @foreach (var item in Model)
-                    {
+                    @foreach (var item in Model){
                         <tr><td class="fw-semibold">@item.DofNumber</td><td>@item.Title</td><td>@item.Company.Name<br /><small class="text-muted">@item.ProductionSite.Name</small></td><td>@item.Department.Name</td><td>@item.DetectionDate.ToString("dd.MM.yyyy")</td><td><span class="badge @StatusClass(item.Status)">@StatusText(item.Status)</span></td><td>@item.CreatedByUser.FullName</td><td><a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">İncele</a></td></tr>
                     }
                 </tbody>

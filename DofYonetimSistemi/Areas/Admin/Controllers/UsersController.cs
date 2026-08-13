@@ -236,7 +236,7 @@ namespace DofYonetimSistemi.Areas.Admin.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
-    CreateUserViewModel model)
+        CreateUserViewModel model)
         {
             // Sicil numarası kullanıcıdan alınmaz; kayıt sırasında otomatik üretilir.
             model.EmployeeNumber = await GenerateEmployeeNumberAsync();
