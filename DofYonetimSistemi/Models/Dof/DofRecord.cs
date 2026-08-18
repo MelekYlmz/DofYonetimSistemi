@@ -72,6 +72,9 @@ namespace DofYonetimSistemi.Models.Dof
 
         public ICollection<SolutionTeamAssignment> SolutionTeamAssignments { get; set; } = new List<SolutionTeamAssignment>();
 
+        //her DÖF kaydının tek bir kök neden analizine sahip olabileceğini belirtir.
+        public RootCauseAnalysis? RootCauseAnalysis { get; set; }
+
 
         [Display(Name = "Geçici Önlem Gerekli mi?")]
         public bool? TemporaryMeasureRequired { get; set; }

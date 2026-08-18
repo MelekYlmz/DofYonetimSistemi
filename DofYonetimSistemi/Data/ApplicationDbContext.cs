@@ -40,6 +40,7 @@ namespace DofYonetimSistemi.Data
         public DbSet<DofQualityApproval> DofQualityApprovals { get; set; } = null!;
         public DbSet<DofDepartmentAssignment> DofDepartmentAssignments { get; set; } = null!;
         public DbSet<SolutionTeamAssignment> SolutionsTeams { get; set; } = null!;
+        public DbSet<RootCauseAnalysis> RootCauseAnalyses { get; set; } = null!;
 
         public DbSet<TemporaryMeasure> TemporaryMeasures { get; set; } = null!;
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -219,6 +220,20 @@ namespace DofYonetimSistemi.Data
                 .HasOne(x => x.SolutionByUser)
                 .WithMany()
                 .HasForeignKey(x => x.SolutionTeamByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Bir DÖF kaydının yalnızca bir kök neden analizi olabilir.
+            modelBuilder.Entity<RootCauseAnalysis>()
+                .HasOne(x => x.DofRecord)
+                .WithOne(x => x.RootCauseAnalysis)
+                .HasForeignKey<RootCauseAnalysis>(x => x.DofRecordId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Kök neden analizini kaydeden kullanıcı bağlantısı.
+            modelBuilder.Entity<RootCauseAnalysis>()
+                .HasOne(x => x.CreatedByUser)
+                .WithMany()
+                .HasForeignKey(x => x.CreatedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
 

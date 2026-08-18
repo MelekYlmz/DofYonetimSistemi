@@ -199,6 +199,47 @@ namespace DofYonetimSistemi.Migrations
                     b.ToTable("DofRecords");
                 });
 
+            modelBuilder.Entity("DofYonetimSistemi.Models.Dof.RootCauseAnalysis", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("DofRecordId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Explanation")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("RootCause")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("DofRecordId")
+                        .IsUnique();
+
+                    b.ToTable("RootCauseAnalyses");
+                });
+
             modelBuilder.Entity("DofYonetimSistemi.Models.Dof.SolutionTeamAssignment", b =>
                 {
                     b.Property<int>("Id")
@@ -902,6 +943,25 @@ namespace DofYonetimSistemi.Migrations
                     b.Navigation("TemporaryMeasureDecisionByUser");
                 });
 
+            modelBuilder.Entity("DofYonetimSistemi.Models.Dof.RootCauseAnalysis", b =>
+                {
+                    b.HasOne("DofYonetimSistemi.Models.Identity.ApplicationUser", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DofYonetimSistemi.Models.Dof.DofRecord", "DofRecord")
+                        .WithOne("RootCauseAnalysis")
+                        .HasForeignKey("DofYonetimSistemi.Models.Dof.RootCauseAnalysis", "DofRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("DofRecord");
+                });
+
             modelBuilder.Entity("DofYonetimSistemi.Models.Dof.SolutionTeamAssignment", b =>
                 {
                     b.HasOne("DofYonetimSistemi.Models.Dof.DofRecord", "DofRecord")
@@ -1132,6 +1192,8 @@ namespace DofYonetimSistemi.Migrations
                     b.Navigation("DepartmentAssignments");
 
                     b.Navigation("QualityApprovals");
+
+                    b.Navigation("RootCauseAnalysis");
 
                     b.Navigation("SolutionTeamAssignments");
 

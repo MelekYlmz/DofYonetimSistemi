@@ -96,6 +96,48 @@
                 </div>
             </div>
 
+            @if (Model.RootCauseAnalysis != null)
+            {
+                <div class="card shadow-sm mt-4">
+                    <div class="card-header fw-semibold">
+                        Kök Neden Analizi
+                    </div>
+
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <small class="text-muted d-block mb-1">
+                                Problem neden meydana geldi?
+                            </small>
+
+                            <div>
+                                @Model.RootCauseAnalysis.RootCause
+                            </div>
+                        </div>
+
+                        <hr />
+
+                        <div class="mb-3">
+                            <small class="text-muted d-block mb-1">
+                                Nedenin Açıklaması
+                            </small>
+
+                            <div>
+                                @Model.RootCauseAnalysis.Explanation
+                            </div>
+                        </div>
+
+                        <hr />
+
+                        <small class="text-muted">
+                            Kaydeden:
+                            @Model.RootCauseAnalysis.CreatedByUser.FullName
+                            ·
+                            @Model.RootCauseAnalysis.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                        </small>
+                    </div>
+                </div>
+            }
+
         </div>
        
 
@@ -392,6 +434,62 @@
                                 </div>
                             </div>
                         }
+                    </div>
+                </div>
+            }
+
+            @if (Model.Status == DofStatus.RootCauseAnalysisPending)
+            {
+                <div class="card shadow-sm border-primary mt-4">
+                    <div class="card-header fw-semibold">
+                        Kök Neden Analizi
+                    </div>
+
+                    <div class="card-body">
+                        <form asp-action="CompleteRootCauseAnalysis"
+                              method="post">
+
+                            @Html.AntiForgeryToken()
+
+                            <input type="hidden"
+                                   name="DofRecordId"
+                                   value="@Model.Id" />
+
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    Problem neden meydana geldi?
+                                </label>
+
+                                <textarea name="RootCause"
+                                      class="form-control"
+                                      rows="4"
+                                      maxlength="1000"
+                                      required
+                                      placeholder="Problemin temel nedenini yazınız"></textarea>
+
+                                <div class="form-text">
+                                    Problemin ortaya çıkmasına sebep olan temel nedeni belirtiniz.
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    Nedenin Açıklaması
+                                </label>
+
+                                <textarea name="Explanation"
+                                      class="form-control"
+                                      rows="6"
+                                      maxlength="4000"
+                                      required
+                                      placeholder="Belirlenen nedenin problemi nasıl oluşturduğunu açıklayınız"></textarea>
+                            </div>
+
+                            <button type="submit"
+                                    class="btn btn-primary w-100">
+                                Kök Neden Analizini Tamamla
+                            </button>
+                        </form>
                     </div>
                 </div>
             }

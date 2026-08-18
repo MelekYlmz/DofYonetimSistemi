@@ -68,6 +68,8 @@ namespace DofYonetimSistemi.Controllers
                     .ThenInclude(x => x.SolutionManager)
                 .Include(x => x.SolutionTeamAssignments)
                     .ThenInclude(x => x.SolutionByUser)
+                .Include(x => x.RootCauseAnalysis)
+                    .ThenInclude(x => x.CreatedByUser)
                 .Include(x => x.TemporaryMeasureDecisionByUser)
                 .Include(x => x.TemporaryMeasures)
                     .ThenInclude(x => x.ResponsibleUser)
@@ -206,6 +208,25 @@ namespace DofYonetimSistemi.Controllers
                 .Include(x => x.Department)
                 .Include(x => x.CreatedByUser)
                 .OrderBy(x => x.CreatedAt)
+                .ToListAsync();
+
+            return View(records);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> RootCauseAnalyses()
+        {
+            var records = await _context.DofRecords
+                .AsNoTracking()
+                .Where(x =>
+                    x.Status == DofStatus.RootCauseAnalysisPending)
+                .Include(x => x.Company)
+                .Include(x => x.ProductionSite)
+                .Include(x => x.Department)
+                .Include(x => x.CreatedByUser)
+                .Include(x => x.SolutionTeamAssignments)
+                    .ThenInclude(x => x.SolutionManager)
+                .OrderBy(x => x.UpdatedAt ?? x.CreatedAt)
                 .ToListAsync();
 
             return View(records);
@@ -399,7 +420,91 @@ namespace DofYonetimSistemi.Controllers
                 nameof(Details),
                 new { id = record.Id });
         }
-        
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CompleteRootCauseAnalysis(RootCauseAnalysisViewModel model)
+            /*
+            Oturumdaki aktif kullanıcıyı alır.
+            DÖF kaydını bulur.
+            Kaydın kök neden aşamasında olduğunu kontrol eder.
+            Aynı DÖF’e ikinci bir analiz eklenmesini engeller.
+            Form alanlarını doğrular.
+            Kök neden analizini kaydeder.
+            DÖF durumunu ActionPlanPending yapar.
+            */
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+
+            if (currentUser == null || !currentUser.IsActive)
+                return Forbid();
+
+            var record = await _context.DofRecords
+                .FirstOrDefaultAsync(x => x.Id == model.DofRecordId);
+
+            if (record == null)
+                return NotFound();
+
+            if (record.Status != DofStatus.RootCauseAnalysisPending)
+            {
+                TempData["ErrorMessage"] =
+                    "Bu DÖF kök neden analizi aşamasında değildir.";
+
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = record.Id });
+            }
+
+            var analysisExists = await _context.RootCauseAnalyses
+                .AnyAsync(x => x.DofRecordId == record.Id);
+
+            if (analysisExists)
+            {
+                TempData["ErrorMessage"] =
+                    "Bu DÖF için daha önce kök neden analizi kaydedilmiştir.";
+
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = record.Id });
+            }
+
+            if (!ModelState.IsValid)
+            {
+                TempData["ErrorMessage"] = string.Join(
+                    " ",
+                    ModelState.Values
+                        .SelectMany(x => x.Errors)
+                        .Select(x => x.ErrorMessage));
+
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = record.Id });
+            }
+
+            var rootCauseAnalysis = new RootCauseAnalysis
+            {
+                DofRecordId = record.Id,
+                RootCause = model.RootCause.Trim(),
+                Explanation = model.Explanation.Trim(),
+                CreatedByUserId = currentUser.Id,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.RootCauseAnalyses.Add(rootCauseAnalysis);
+
+            record.Status = DofStatus.ActionPlanPending;
+            record.UpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] =
+                "Kök neden analizi kaydedildi. DÖF aksiyon planı aşamasına geçirildi.";
+
+            return RedirectToAction(
+                nameof(Details),
+                new { id = record.Id });
+        }
+
 
         [HttpPost]
         [ValidateAntiForgeryToken]

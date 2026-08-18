@@ -23,6 +23,14 @@
         "SolutionTeamAssignments",
         StringComparison.OrdinalIgnoreCase);
 
+    var isRootCauseAnalyses = string.IsNullOrEmpty(currentArea)
+    && currentController.Equals(
+        "DofRecords",
+        StringComparison.OrdinalIgnoreCase)
+    && currentAction.Equals(
+        "RootCauseAnalyses",
+        StringComparison.OrdinalIgnoreCase);
+
     var isDofRecords = string.IsNullOrEmpty(currentArea)
        && currentController.Equals(
            "DofRecords",
@@ -30,8 +38,8 @@
        && !isDofCreate
        && !isQualityApprovals
        && !isTemporaryMeasures
-       && !isSolutionTeamAssignments;
-
+       && !isSolutionTeamAssignments
+       && !isRootCauseAnalyses;
 
 
     var isUserManagement = currentArea.Equals("Admin", StringComparison.OrdinalIgnoreCase)
@@ -73,8 +81,13 @@
                         <i>♙</i>
                         Çözüm Ekibi Atamaları
                     </a>
-                    <a class="coming" href="#"><i>⌕</i>Kök Neden Analizi<em>Yakında</em></a>
-                    <a class="coming" href="#"><i>☷</i>Aksiyon Planları<em>Yakında</em></a>
+                    <a class="@(isRootCauseAnalyses ? "active" : null)"
+                       asp-area=""
+                       asp-controller="DofRecords"
+                       asp-action="RootCauseAnalyses">
+                        <i>⌕</i>
+                        Kök Neden Analizi
+                    </a>                    <a class="coming" href="#"><i>☷</i>Aksiyon Planları<em>Yakında</em></a>
                     <a class="coming" href="#"><i>○</i>Kapatma İşlemleri<em>Yakında</em></a>
                     <span class="sidebar-label">YÖNETİM</span>
                     <a class="@(isUserManagement ? "active" : null)" asp-area="Admin" asp-controller="Users" asp-action="Index"><i>♙</i>Kullanıcı Yönetimi</a>
