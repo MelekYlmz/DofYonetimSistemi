@@ -14,11 +14,26 @@
     var isTemporaryMeasures = string.IsNullOrEmpty(currentArea)
         && currentController.Equals("DofRecords", StringComparison.OrdinalIgnoreCase)
         && currentAction.Equals("TemporaryMeasures", StringComparison.OrdinalIgnoreCase);
+
+    var isSolutionTeamAssignments = string.IsNullOrEmpty(currentArea)
+    && currentController.Equals(
+        "DofRecords",
+        StringComparison.OrdinalIgnoreCase)
+    && currentAction.Equals(
+        "SolutionTeamAssignments",
+        StringComparison.OrdinalIgnoreCase);
+
     var isDofRecords = string.IsNullOrEmpty(currentArea)
-        && currentController.Equals("DofRecords", StringComparison.OrdinalIgnoreCase)
-        && !isDofCreate
-        && !isQualityApprovals
-        && !isTemporaryMeasures;
+       && currentController.Equals(
+           "DofRecords",
+           StringComparison.OrdinalIgnoreCase)
+       && !isDofCreate
+       && !isQualityApprovals
+       && !isTemporaryMeasures
+       && !isSolutionTeamAssignments;
+
+
+
     var isUserManagement = currentArea.Equals("Admin", StringComparison.OrdinalIgnoreCase)
         && currentController.Equals("Users", StringComparison.OrdinalIgnoreCase);
 }
@@ -50,7 +65,14 @@
                        asp-controller="DofRecords"
                        asp-action="TemporaryMeasures">
                         <i>◷</i>Geçici Önlemler
-                    </a>    
+                    </a>
+                    <a class="@(isSolutionTeamAssignments ? "active" : null)"
+                       asp-area=""
+                       asp-controller="DofRecords"
+                       asp-action="SolutionTeamAssignments">
+                        <i>♙</i>
+                        Çözüm Ekibi Atamaları
+                    </a>
                     <a class="coming" href="#"><i>⌕</i>Kök Neden Analizi<em>Yakında</em></a>
                     <a class="coming" href="#"><i>☷</i>Aksiyon Planları<em>Yakında</em></a>
                     <a class="coming" href="#"><i>○</i>Kapatma İşlemleri<em>Yakında</em></a>

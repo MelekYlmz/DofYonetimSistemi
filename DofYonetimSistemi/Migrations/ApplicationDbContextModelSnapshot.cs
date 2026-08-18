@@ -199,6 +199,44 @@ namespace DofYonetimSistemi.Migrations
                     b.ToTable("DofRecords");
                 });
 
+            modelBuilder.Entity("DofYonetimSistemi.Models.Dof.SolutionTeamAssignment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AssignedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DofRecordId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("SolutionTeamByUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("SolutionTeamManagerId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DofRecordId");
+
+                    b.HasIndex("SolutionTeamByUserId");
+
+                    b.HasIndex("SolutionTeamManagerId");
+
+                    b.ToTable("SolutionsTeams");
+                });
+
             modelBuilder.Entity("DofYonetimSistemi.Models.Dof.TemporaryMeasure", b =>
                 {
                     b.Property<int>("Id")
@@ -864,6 +902,33 @@ namespace DofYonetimSistemi.Migrations
                     b.Navigation("TemporaryMeasureDecisionByUser");
                 });
 
+            modelBuilder.Entity("DofYonetimSistemi.Models.Dof.SolutionTeamAssignment", b =>
+                {
+                    b.HasOne("DofYonetimSistemi.Models.Dof.DofRecord", "DofRecord")
+                        .WithMany("SolutionTeamAssignments")
+                        .HasForeignKey("DofRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DofYonetimSistemi.Models.Identity.ApplicationUser", "SolutionByUser")
+                        .WithMany()
+                        .HasForeignKey("SolutionTeamByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DofYonetimSistemi.Models.Identity.ApplicationUser", "SolutionManager")
+                        .WithMany()
+                        .HasForeignKey("SolutionTeamManagerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("DofRecord");
+
+                    b.Navigation("SolutionByUser");
+
+                    b.Navigation("SolutionManager");
+                });
+
             modelBuilder.Entity("DofYonetimSistemi.Models.Dof.TemporaryMeasure", b =>
                 {
                     b.HasOne("DofYonetimSistemi.Models.Identity.ApplicationUser", "CompletedByUser")
@@ -1067,6 +1132,8 @@ namespace DofYonetimSistemi.Migrations
                     b.Navigation("DepartmentAssignments");
 
                     b.Navigation("QualityApprovals");
+
+                    b.Navigation("SolutionTeamAssignments");
 
                     b.Navigation("TemporaryMeasures");
                 });

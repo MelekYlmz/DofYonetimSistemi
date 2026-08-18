@@ -18,5 +18,6 @@ namespace DofYonetimSistemi.ViewModels.Dof
         public string Note { get; set; } = string.Empty;
 
         public List<SelectListItem> Managers { get; set; } = new();
+        public string? SolutionsTeamManagerId { get; internal set; }
     }
 }

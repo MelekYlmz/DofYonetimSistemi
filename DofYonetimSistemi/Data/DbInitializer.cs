@@ -47,7 +47,8 @@ namespace DofYonetimSistemi.Data
                 "DofAcanKullanici",
                 "DofSorumlusu",
                 "DepartmanYoneticisi",
-                "Goruntuleyici"
+                "Goruntuleyici",
+                "CozumEkibiLideri"
             };
 
             foreach (var roleName in roleNames)
@@ -80,7 +81,7 @@ namespace DofYonetimSistemi.Data
             {
                 company = new Company
                 {
-                    Name = "Yılmaz Sanayi ve Ticaret A.Ş.",
+                    Name = "MY San. ve Tic. A.Ş.",
                     Code = "MM",
                     IsActive = true
                 };
@@ -194,12 +195,6 @@ namespace DofYonetimSistemi.Data
              },
              new
              {
-             Name = "Kalite Uzmanı",
-             Code = "QUALITY-SPECIALIST",
-             IsManagerial = false
-             },
-             new
-             {
              Name = "Kalite Yöneticisi",
              Code = "QUALITY-MANAGER",
              IsManagerial = true
@@ -208,6 +203,24 @@ namespace DofYonetimSistemi.Data
              {
              Name = "Üst Yönetim",
              Code = "SENIOR-MANAGEMENT",
+             IsManagerial = true
+             },
+             new
+             {
+             Name = "Mühendis",
+             Code = "ENGINEER",
+             IsManagerial = true
+             },
+             new
+             {
+             Name = "Tekniker",
+             Code = "TECHNICIAN",
+             IsManagerial = true
+             },
+             new
+             {
+             Name = "Operatör",
+             Code = "OPERATOR",
              IsManagerial = true
              }
             };

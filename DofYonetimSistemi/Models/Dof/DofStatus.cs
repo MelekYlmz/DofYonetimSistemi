@@ -25,6 +25,9 @@ namespace DofYonetimSistemi.Models.Dof
         [Display(Name = "Çözüm Ekibi Ataması Bekliyor")]
         SolutionTeamAssignmentPending = 13,
 
+        [Display(Name = "Kök Neden Analizi Bekliyor")]
+        RootCauseAnalysisPending = 14,
+
         [Display(Name = "Aksiyon Planı Bekliyor")]
         ActionPlanPending = 6,
 

@@ -39,11 +39,9 @@ namespace DofYonetimSistemi.Data
         public DbSet<DofRecord> DofRecords { get; set; } = null!;
         public DbSet<DofQualityApproval> DofQualityApprovals { get; set; } = null!;
         public DbSet<DofDepartmentAssignment> DofDepartmentAssignments { get; set; } = null!;
+        public DbSet<SolutionTeamAssignment> SolutionsTeams { get; set; } = null!;
+
         public DbSet<TemporaryMeasure> TemporaryMeasures { get; set; } = null!;
-
-
-
-
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -203,6 +201,26 @@ namespace DofYonetimSistemi.Data
                 .WithMany()
                 .HasForeignKey(x => x.AssignedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            //------
+            modelBuilder.Entity<SolutionTeamAssignment>()
+            .HasOne(x => x.DofRecord)
+            .WithMany(x => x.SolutionTeamAssignments)
+            .HasForeignKey(x => x.DofRecordId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<SolutionTeamAssignment>()
+                .HasOne(x => x.SolutionManager)
+                .WithMany()
+                .HasForeignKey(x => x.SolutionTeamManagerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<SolutionTeamAssignment>()
+                .HasOne(x => x.SolutionByUser)
+                .WithMany()
+                .HasForeignKey(x => x.SolutionTeamByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
 
             //Bu ilişki, geçici önlemin gerekli olup olmadığı
             //kararını veren kullanıcıyı bağlar.

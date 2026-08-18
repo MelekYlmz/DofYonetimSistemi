@@ -148,36 +148,31 @@ namespace DofYonetimSistemi.Areas.Admin.Controllers
             model.Roles = new List<SelectListItem>
     {
               new()
-        {
-            Value = "SistemYoneticisi",
-            Text = "Sistem Yöneticisi"
-        },
-        new()
-        {
-            Value = "KaliteYetkilisi",
-            Text = "Kalite Yetkilisi"
-        },
-        new()
-        {
-            Value = "DofAcanKullanici",
-            Text = "DÖF Açan Kullanıcı"
-        },
-        new()
-        {
-            Value = "DofSorumlusu",
-            Text = "DÖF Sorumlusu"
-        },
-        new()
-        {
-            Value = "DepartmanYoneticisi",
-            Text = "Departman Yöneticisi"
-        },
-        new()
-        {
-            Value = "Goruntuleyici",
-            Text = "Görüntüleyici"
+              {
+                Value = "SistemYoneticisi",
+                Text = "Sistem Yöneticisi"
+              },
+              new()
+              {
+               Value = "KaliteYetkilisi",
+               Text = "Kalite Yetkilisi"
+              },
+              new()
+              {
+               Value = "DepartmanYoneticisi",
+               Text = "Departman Yöneticisi"
+              },
+              new()
+              {
+               Value = "CozumEkibiLideri",
+               Text = "Çözüm Ekibi Lideri"
+              },
+              new()
+              {
+               Value = "Goruntuleyici",
+               Text = "Görüntüleyici"
 
-        }
+              }
             };
 
         }

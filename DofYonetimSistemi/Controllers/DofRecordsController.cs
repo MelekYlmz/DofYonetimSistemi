@@ -64,6 +64,10 @@ namespace DofYonetimSistemi.Controllers
                     .ThenInclude(x => x.AssignedManager)
                 .Include(x => x.DepartmentAssignments)
                     .ThenInclude(x => x.AssignedByUser)
+                .Include(x => x.SolutionTeamAssignments)
+                    .ThenInclude(x => x.SolutionManager)
+                .Include(x => x.SolutionTeamAssignments)
+                    .ThenInclude(x => x.SolutionByUser)
                 .Include(x => x.TemporaryMeasureDecisionByUser)
                 .Include(x => x.TemporaryMeasures)
                     .ThenInclude(x => x.ResponsibleUser)
@@ -108,6 +112,55 @@ namespace DofYonetimSistemi.Controllers
                         .ToListAsync();
             }
 
+            if (record != null &&
+            record.Status == DofStatus.SolutionTeamAssignmentPending)
+            {
+                var solutionTeamLeaders =
+                    await _userManager.GetUsersInRoleAsync("CozumEkibiLideri");
+
+                var solutionManagerOptions = solutionTeamLeaders
+                    .Where(x =>
+                        x.IsActive &&
+                        x.DepartmentId == record.DepartmentId)
+                    .OrderBy(x => x.FirstName)
+                    .ThenBy(x => x.LastName)
+                    .Select(x => new SelectListItem
+                    {
+                        Value = x.Id,
+                        Text = x.FirstName + " " + x.LastName
+                    })
+                    .ToList();
+
+                if (solutionManagerOptions.Count == 1)
+                {
+                    solutionManagerOptions[0].Selected = true;
+                }
+
+                ViewBag.SolutionManagers = solutionManagerOptions;
+                ViewBag.HasSolutionManagers = solutionManagerOptions.Any();
+
+                var currentUser = await _userManager.GetUserAsync(User);
+
+                var isAdmin =
+                    currentUser != null &&
+                    await _userManager.IsInRoleAsync(
+                        currentUser,
+                        "SistemYoneticisi");
+
+                var latestAssignedManagerId =
+                    await _context.DofDepartmentAssignments
+                        .AsNoTracking()
+                        .Where(x => x.DofRecordId == record.Id)
+                        .OrderByDescending(x => x.AssignedAt)
+                        .Select(x => x.AssignedManagerId)
+                        .FirstOrDefaultAsync();
+
+                ViewBag.CanAssignSolutionTeam =
+                    currentUser != null &&
+                    currentUser.IsActive &&
+                    (isAdmin || latestAssignedManagerId == currentUser.Id);
+            }
+
             return record == null
                 ? NotFound()
                 : View(record);
@@ -131,6 +184,23 @@ namespace DofYonetimSistemi.Controllers
             var records = await _context.DofRecords
                 .AsNoTracking()
                 .Where(x => x.Status == DofStatus.TemporaryActionPending)
+                .Include(x => x.Company)
+                .Include(x => x.ProductionSite)
+                .Include(x => x.Department)
+                .Include(x => x.CreatedByUser)
+                .OrderBy(x => x.CreatedAt)
+                .ToListAsync();
+
+            return View(records);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> SolutionTeamAssignments()
+        {
+            var records = await _context.DofRecords
+                .AsNoTracking()
+                .Where(x =>
+                    x.Status == DofStatus.SolutionTeamAssignmentPending)
                 .Include(x => x.Company)
                 .Include(x => x.ProductionSite)
                 .Include(x => x.Department)
@@ -237,6 +307,99 @@ namespace DofYonetimSistemi.Controllers
 
 
         }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AssignSolutionsTeamManager(SolutionsTeamViewModel model)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+            if (currentUser == null || !currentUser.IsActive)
+                return Forbid();
+
+            var record = await _context.DofRecords.FirstOrDefaultAsync(x => x.Id == model.DofRecordId);
+            if (record == null)
+                return NotFound();
+
+            var isAdmin = await _userManager.IsInRoleAsync(currentUser,"SistemYoneticisi");
+
+            var latestAssignedManagerId =
+                await _context.DofDepartmentAssignments
+                    .AsNoTracking()
+                    .Where(x => x.DofRecordId == record.Id)
+                    .OrderByDescending(x => x.AssignedAt)
+                    .Select(x => x.AssignedManagerId)
+                    .FirstOrDefaultAsync();
+
+            if (!isAdmin &&
+                latestAssignedManagerId != currentUser.Id)
+            {
+                TempData["ErrorMessage"] =
+                    "Çözüm ekibi lideri atama yetkiniz bulunmamaktadır.";
+
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = record.Id });
+            }
+
+            if (record.Status != DofStatus.SolutionTeamAssignmentPending)
+                ModelState.AddModelError(string.Empty, "Bu DÖF çözüm ekibi ataması aşamasında değildir.");
+
+            var solutionTeam = await _context.Users.FirstOrDefaultAsync(x =>
+             x.Id == model.SolutionsTeamManagerId &&
+             x.IsActive &&
+             x.DepartmentId == record.DepartmentId);
+
+            if (solutionTeam == null)
+            {
+                ModelState.AddModelError(
+                    nameof(model.SolutionsTeamManagerId),
+                    "Seçilen kullanıcı ilgili departmanda aktif değildir.");
+            }
+            else
+            {
+                var isSolutionTeamLeader =
+                    await _userManager.IsInRoleAsync(
+                        solutionTeam,
+                        "CozumEkibiLideri");
+
+                if (!isSolutionTeamLeader)
+                {
+                    ModelState.AddModelError(
+                        nameof(model.SolutionsTeamManagerId),
+                        "Seçilen kullanıcı çözüm ekibi lideri rolüne sahip değildir.");
+                }
+            }
+
+            if (!ModelState.IsValid)
+            {
+                TempData["ErrorMessage"] = string.Join(" ", ModelState.Values
+                    .SelectMany(x => x.Errors).Select(x => x.ErrorMessage));
+                return RedirectToAction(nameof(Details), new { id = record.Id });
+            }
+
+            _context.SolutionsTeams.Add(new SolutionTeamAssignment
+            {
+                DofRecordId = record.Id,
+                SolutionTeamManagerId = solutionTeam!.Id,
+                SolutionTeamByUserId = currentUser.Id,
+                Note = model.Note.Trim(),
+                AssignedAt = DateTime.UtcNow
+            });
+
+            record.Status = DofStatus.RootCauseAnalysisPending;
+            record.UpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] =
+                $"{record.DofNumber}, çözüm ekibi lideri olarak " +
+                $"{solutionTeam.FullName} kullanıcısına atandı.";
+
+            return RedirectToAction(
+                nameof(Details),
+                new { id = record.Id });
+        }
+        
 
         [HttpPost]
         [ValidateAntiForgeryToken]

@@ -82,3 +82,9 @@
     background-color: #D0E7E6;
     border-color: #112E81;
 }
+
+.dof-status-RootCauseAnalysisPending {
+    color: #075985;
+    background-color: #e0f2fe;
+    border-color: #7dd3fc;
+}
