@@ -214,6 +214,10 @@ namespace DofYonetimSistemi.Controllers
         }
 
         [HttpGet]
+
+        //Bu metot, kök neden analizi yapılmayı
+        //bekleyen DÖF kayıtlarını ilişkili bilgileriyle
+        //birlikte veritabanından getirip View’a gönderiyor.
         public async Task<IActionResult> RootCauseAnalyses()
         {
             var records = await _context.DofRecords

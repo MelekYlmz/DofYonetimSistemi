@@ -15,10 +15,45 @@
 </section>
 
 <section class="dashboard-stats" aria-label="Sistem özeti">
-    <article><span class="stat-icon blue">▤</span><div><small>TOPLAM DÖF</small><strong>—</strong><p>Kayıtlar ekranından görüntüleyin</p></div></article>
-    <article><span class="stat-icon amber">◷</span><div><small>ONAY BEKLEYEN</small><strong>—</strong><p>Kalite değerlendirmesi</p></div></article>
-    <article><span class="stat-icon green">✓</span><div><small>KAPATILAN</small><strong>—</strong><p>Tamamlanan faaliyetler</p></div></article>
-    <article><span class="stat-icon violet">↗</span><div><small>AKTİF SÜREÇ</small><strong>—</strong><p>Devam eden çalışmalar</p></div></article>
+    <article>
+        <span class="stat-icon blue">▤</span>
+
+        <div>
+            <small>TOPLAM DÖF</small>
+            <strong>@ViewBag.TotalDofCount</strong>
+            <p>Kayıtlar ekranından görüntüleyin</p>
+        </div>
+    </article>
+
+    <article>
+        <span class="stat-icon amber">◷</span>
+
+        <div>
+            <small>ONAY BEKLEYEN</small>
+            <strong>@ViewBag.PendingApprovalCount</strong>
+            <p>Kalite değerlendirmesi</p>
+        </div>
+    </article>
+
+    <article>
+        <span class="stat-icon green">✓</span>
+
+        <div>
+            <small>KAPATILAN</small>
+            <strong>@ViewBag.ClosedDofCount</strong>
+            <p>Tamamlanan faaliyetler</p>
+        </div>
+    </article>
+
+    <article>
+        <span class="stat-icon violet">↗</span>
+
+        <div>
+            <small>AKTİF SÜREÇ</small>
+            <strong>@ViewBag.ActiveDofCount</strong>
+            <p>Devam eden çalışmalar</p>
+        </div>
+    </article>
 </section>
 
 <section class="dashboard-grid">
