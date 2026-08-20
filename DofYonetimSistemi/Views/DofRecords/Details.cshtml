@@ -137,6 +137,109 @@
                     </div>
                 </div>
             }
+            @if (Model.ActionPlanItems.Any())
+            {
+                <div class="card shadow-sm mt-4">
+                    <div class="card-header fw-semibold">
+                        Aksiyon Planı
+                    </div>
+
+                    <div class="card-body">
+                        @foreach (var action in Model.ActionPlanItems
+                                            .OrderByDescending(x => x.CreatedAt))
+                        {
+                            <div class="border-start border-3 border-primary ps-3 mb-4">
+                                <div class="d-flex justify-content-between align-items-start gap-3">
+                                    <div class="fw-semibold">
+                                        @action.ActionDescription
+                                    </div>
+
+                                    <div class="d-flex flex-wrap gap-2">
+                                        @if (action.Priority == ActionPriority.Low)
+                                        {
+                                            <span class="badge bg-success">
+                                                ↓ Düşük Öncelik
+                                            </span>
+                                        }
+                                        else if (action.Priority == ActionPriority.Medium)
+                                        {
+                                            <span class="badge bg-warning text-dark">
+                                                ● Orta Öncelik
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">
+                                                ! Yüksek Öncelik
+                                            </span>
+                                        }
+
+                                        @if (action.Status == ActionItemStatus.Completed)
+                                        {
+                                            <span class="badge bg-success">
+                                                ✓ Tamamlandı
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-primary">
+                                                ◷ Uygulanmayı Bekliyor
+                                            </span>
+                                        }
+                                    </div>
+                                </div>
+
+                                <div class="row g-3 mt-1">
+                                    <div class="col-md-6">
+                                        <small class="text-muted d-block">
+                                            Sorumlu Kullanıcı
+                                        </small>
+
+                                        @action.ResponsibleUser.FullName
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <small class="text-muted d-block">
+                                            Planlanan Tamamlanma Tarihi
+                                        </small>
+
+                                        @action.PlannedCompletionDate.ToString("dd.MM.yyyy")
+                                    </div>
+                                </div>
+
+                                <small class="text-muted d-block mt-3">
+                                    Ekleyen:
+                                    @action.CreatedByUser.FullName
+                                    ·
+                                    @action.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                                </small>
+
+                                @if (action.Status == ActionItemStatus.Completed)
+                                {
+                                    <hr />
+
+                                    <div>
+                                        <small class="text-muted d-block">
+                                            Tamamlanma Açıklaması
+                                        </small>
+
+                                        <div style="white-space: pre-wrap">
+                                            @action.CompletionDescription
+                                        </div>
+                                    </div>
+
+                                    <small class="text-muted d-block mt-3">
+                                        Tamamlayan:
+                                        @action.CompletedByUser?.FullName
+                                        ·
+                                        @action.CompletedAt?.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                                    </small>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
 
         </div>
        
@@ -174,6 +277,7 @@
                     </div>
                 </div>
             }
+            
             @if (Model.Status == DofStatus.DepartmentAssignmentPending)
             {
                 <div class="card shadow-sm border-success mt-4">
@@ -494,170 +598,150 @@
                 </div>
             }
 
-
-            @if (Model.TemporaryMeasureRequired == true)
+            @if (Model.Status == DofStatus.ActionPlanPending)
             {
-                <div class="card shadow-sm mt-4">
+                <div class="card shadow-sm border-primary mt-4">
                     <div class="card-header fw-semibold">
-                        Geçici Önlemler
+                        Aksiyon Planına Aksiyon Ekle
                     </div>
 
                     <div class="card-body">
-                        @if (Model.TemporaryMeasures != null &&
-                                            Model.TemporaryMeasures.Any())
-                        {
-                            @foreach (var measure in
-                                                Model.TemporaryMeasures.OrderByDescending(x => x.CreatedAt))
-                            {
-                                <div class="border rounded p-3 mb-3">
-                                    <div class="d-flex justify-content-between
-                                                            align-items-start gap-3 mb-3">
-                                        <h6 class="mb-0">
-                                            @measure.Description
-                                        </h6>
+                        <form asp-action="AddActionPlanItem"
+                              method="post">
 
-                                        @if (measure.Status ==
-                                                                    TemporaryMeasureStatus.Completed)
-                                        {
-                                            <span class="badge bg-success">
-                                                Tamamlandı
-                                            </span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-warning text-dark">
-                                                Beklemede
-                                            </span>
-                                        }
-                                    </div>
+                            @Html.AntiForgeryToken()
 
-                                    <dl class="row mb-0">
-                                        <dt class="col-md-4">Sorumlu Kullanıcı</dt>
-                                        <dd class="col-md-8">
-                                            @if (measure.ResponsibleUser != null)
-                                            {
-                                                @(measure.ResponsibleUser.FirstName
-                                                                                + " "
-                                                                                + measure.ResponsibleUser.LastName)
-                                                                }
-                                            else
-                                            {
-                                                <span>-</span>
-                                            }
-                                        </dd>
+                            <input type="hidden"
+                                   name="DofRecordId"
+                                   value="@Model.Id" />
 
-                                        <dt class="col-md-4">
-                                            Planlanan Bitiş Tarihi
-                                        </dt>
-                                        <dd class="col-md-8">
-                                            @measure.PlannedCompletionDate.ToString("dd.MM.yyyy")
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    Yapılacak Aksiyon
+                                </label>
 
-                                        </dd>
+                                <textarea name="ActionDescription"
+                                      class="form-control"
+                                      rows="5"
+                                      maxlength="2000"
+                                      required
+                                      placeholder="Problemin tekrarını önlemek için yapılacak işlemi yazınız"></textarea>
+                            </div>
 
-                                        <dt class="col-md-4">Oluşturan</dt>
-                                        <dd class="col-md-8">
-                                            @if (measure.CreatedByUser != null)
-                                            {
-                                                @(measure.CreatedByUser.FirstName
-                                                                                + " "
-                                                                                + measure.CreatedByUser.LastName)
-                                                                }
-                                            else
-                                            {
-                                                <span>-</span>
-                                            }
-                                        </dd>
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    Sorumlu Kullanıcı
+                                </label>
 
-                                        <dt class="col-md-4">Oluşturulma Tarihi</dt>
-                                        <dd class="col-md-8">
-                                            @measure.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
-                                        </dd>
+                                <select name="ResponsibleUserId"
+                                        asp-items="ViewBag.ActionResponsibleUsers"
+                                        class="form-select"
+                                        required>
+                                    <option value="">
+                                        Sorumlu kullanıcı seçiniz
+                                    </option>
+                                </select>
 
-                                        @if (measure.Status ==
-                                            TemporaryMeasureStatus.Completed)
-                                        {
-                                            <dt class="col-md-4">
-                                                Yapılan İşlem
-                                            </dt>
-                                            <dd class="col-md-8">
-                                                @measure.CompletionDescription
-                                            </dd>
-
-                                            <dt class="col-md-4">
-                                                Tamamlayan
-                                            </dt>
-                                            <dd class="col-md-8">
-                                                @if (measure.CompletedByUser != null)
-                                                {
-                                                    @(measure.CompletedByUser.FirstName
-                                                                                    + " "
-                                                                                    + measure.CompletedByUser.LastName)
-                                                                }
-                                                else
-                                                {
-                                                    <span>-</span>
-                                                }
-                                        </dd>
-
-                                        <dt class="col-md-4">
-                                            Tamamlanma Tarihi
-                                        </dt>
-                                        <dd class="col-md-8">
-                                            @(measure.ActualCompletionDate?
-                                                                            .ToLocalTime()
-                                                                            .ToString("dd.MM.yyyy HH:mm") ?? "-")
-                            </dd>
-                                                        }
-                                    </dl>
-
-                                    @if (Model.Status == DofStatus.TemporaryActionPending &&
-                                                            measure.Status == TemporaryMeasureStatus.Pending)
-                                    {
-                                        <hr />
-
-                                        <form asp-action="CompleteTemporaryMeasure"
-                                              method="post">
-                                            @Html.AntiForgeryToken()
-
-                                            <input type="hidden"
-                                                   name="TemporaryMeasureId"
-                                                   value="@measure.Id" />
-
-                                            <div class="mb-3">
-                                                <label class="form-label"
-                                                       for="completionDescription-@measure.Id">
-                                                    Yapılan İşlem Açıklaması
-                                                </label>
-
-                                                <textarea name="CompletionDescription"
-                                          id="completionDescription-@measure.Id"
-                                          class="form-control"
-                                          rows="3"
-                                          maxlength="2000"
-                                          required
-                                          placeholder="Geçici önlem kapsamında yapılan işlemi açıklayınız"></textarea>
-                                            </div>
-
-                                            <button type="submit"
-                                                    class="btn btn-success">
-                                                Önlemi Tamamla
-                                            </button>
-                                        </form>
-                                    }
+                                <div class="form-text">
+                                    Yalnızca ilgili departmandaki aktif kullanıcılar listelenir.
                                 </div>
-                            }
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    Planlanan Tamamlanma Tarihi
+                                </label>
+
+                                <input type="date"
+                                       name="PlannedCompletionDate"
+                                       class="form-control"
+                                       min="@DateTime.Today.ToString("yyyy-MM-dd")"
+                                       required />
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    Öncelik
+                                </label>
+
+                                <select name="Priority"
+                                        class="form-select"
+                                        required>
+                                    <option value="">
+                                        Öncelik seçiniz
+                                    </option>
+
+                                    <option value="@((int)ActionPriority.Low)">
+                                        Düşük
+                                    </option>
+
+                                    <option value="@((int)ActionPriority.Medium)">
+                                        Orta
+                                    </option>
+
+                                    <option value="@((int)ActionPriority.High)">
+                                        Yüksek
+                                    </option>
+                                </select>
+                            </div>
+
+                            <button type="submit"
+                                    class="btn btn-primary w-100">
+                                Aksiyonu Ekle
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            }
+
+            @if (Model.Status == DofStatus.ActionPlanPending)
+            {
+                var canApproveActionPlan =
+                Model.ActionPlanItems.Any();
+
+                <div class="card shadow-sm border-success mt-4">
+                    <div class="card-header fw-semibold">
+                        Aksiyon Planını Onayla
+                    </div>
+
+                    <div class="card-body">
+                        @if (canApproveActionPlan)
+                        {
+                            <p class="mb-3">
+                                Aksiyon planı oluşturuldu.
+                                Planı onayladığınızda DÖF uygulama aşamasına geçirilecektir.
+                            </p>
+
+                            <div class="alert alert-info">
+                                Planlanan aksiyon sayısı:
+                                <strong>@Model.ActionPlanItems.Count</strong>
+                            </div>
+
+                            <form asp-action="ApproveActionPlan"
+                                  method="post">
+
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden"
+                                       name="id"
+                                       value="@Model.Id" />
+
+                                <button type="submit"
+                                        class="btn btn-success w-100">
+                                    Aksiyon Planını Onayla ve Uygulamaya Geç
+                                </button>
+                            </form>
                         }
                         else
                         {
-                            <div class="alert alert-info mb-0">
-                                Henüz geçici önlem eklenmemiştir.
+                            <div class="alert alert-warning mb-0">
+                                Aksiyon planını onaylayabilmek için önce en az bir aksiyon eklemelisiniz.
                             </div>
                         }
                     </div>
                 </div>
             }
-
-
+            @if (Model.TemporaryMeasureRequired == true)
             @if (Model.Status == DofStatus.TemporaryActionPending &&
                         Model.TemporaryMeasureRequired != null)
             {
@@ -709,7 +793,6 @@
                 </div>
             }
 
-            
 
             <div class="card shadow-sm mt-4">
                 <div class="card-body">

@@ -22,6 +22,68 @@ namespace DofYonetimSistemi.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("DofYonetimSistemi.Models.Dof.ActionPlanItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ActionDescription")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CompletedByUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("CompletionDescription")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("DofRecordId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("PlannedCompletionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ResponsibleUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompletedByUserId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("DofRecordId");
+
+                    b.HasIndex("ResponsibleUserId");
+
+                    b.ToTable("ActionPlanItems");
+                });
+
             modelBuilder.Entity("DofYonetimSistemi.Models.Dof.DofDepartmentAssignment", b =>
                 {
                     b.Property<int>("Id")
@@ -847,6 +909,40 @@ namespace DofYonetimSistemi.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("DofYonetimSistemi.Models.Dof.ActionPlanItem", b =>
+                {
+                    b.HasOne("DofYonetimSistemi.Models.Identity.ApplicationUser", "CompletedByUser")
+                        .WithMany()
+                        .HasForeignKey("CompletedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DofYonetimSistemi.Models.Identity.ApplicationUser", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DofYonetimSistemi.Models.Dof.DofRecord", "DofRecord")
+                        .WithMany("ActionPlanItems")
+                        .HasForeignKey("DofRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DofYonetimSistemi.Models.Identity.ApplicationUser", "ResponsibleUser")
+                        .WithMany()
+                        .HasForeignKey("ResponsibleUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CompletedByUser");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("DofRecord");
+
+                    b.Navigation("ResponsibleUser");
+                });
+
             modelBuilder.Entity("DofYonetimSistemi.Models.Dof.DofDepartmentAssignment", b =>
                 {
                     b.HasOne("DofYonetimSistemi.Models.Identity.ApplicationUser", "AssignedByUser")
@@ -1189,6 +1285,8 @@ namespace DofYonetimSistemi.Migrations
 
             modelBuilder.Entity("DofYonetimSistemi.Models.Dof.DofRecord", b =>
                 {
+                    b.Navigation("ActionPlanItems");
+
                     b.Navigation("DepartmentAssignments");
 
                     b.Navigation("QualityApprovals");

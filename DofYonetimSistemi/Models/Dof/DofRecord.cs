@@ -76,6 +76,10 @@ namespace DofYonetimSistemi.Models.Dof
         public RootCauseAnalysis? RootCauseAnalysis { get; set; }
 
 
+        //Burada koleksiyon kullanmamızın nedeni, bir DÖF’e birden fazla aksiyon eklenebilmesidir
+        public ICollection<ActionPlanItem> ActionPlanItems { get; set; } = new List<ActionPlanItem>();
+
+
         [Display(Name = "Geçici Önlem Gerekli mi?")]
         public bool? TemporaryMeasureRequired { get; set; }
 

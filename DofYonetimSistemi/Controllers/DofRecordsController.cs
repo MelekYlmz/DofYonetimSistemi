@@ -70,6 +70,12 @@ namespace DofYonetimSistemi.Controllers
                     .ThenInclude(x => x.SolutionByUser)
                 .Include(x => x.RootCauseAnalysis)
                     .ThenInclude(x => x.CreatedByUser)
+                .Include(x => x.ActionPlanItems)
+                    .ThenInclude(x => x.ResponsibleUser)
+                .Include(x => x.ActionPlanItems)
+                    .ThenInclude(x => x.CreatedByUser)
+                .Include(x => x.ActionPlanItems)
+                    .ThenInclude(x => x.CompletedByUser)
                 .Include(x => x.TemporaryMeasureDecisionByUser)
                 .Include(x => x.TemporaryMeasures)
                     .ThenInclude(x => x.ResponsibleUser)
@@ -161,6 +167,23 @@ namespace DofYonetimSistemi.Controllers
                     currentUser != null &&
                     currentUser.IsActive &&
                     (isAdmin || latestAssignedManagerId == currentUser.Id);
+            }
+
+            if (record != null &&
+                record.Status == DofStatus.ActionPlanPending)
+            {
+                ViewBag.ActionResponsibleUsers =
+                    await _context.Users
+                        .AsNoTracking()
+                        .Where(x =>
+                            x.IsActive &&
+                            x.DepartmentId == record.DepartmentId)
+                        .OrderBy(x => x.FirstName)
+                        .ThenBy(x => x.LastName)
+                        .Select(x => new SelectListItem(
+                            x.FirstName + " " + x.LastName,
+                            x.Id))
+                        .ToListAsync();
             }
 
             return record == null
@@ -503,6 +526,156 @@ namespace DofYonetimSistemi.Controllers
 
             TempData["SuccessMessage"] =
                 "Kök neden analizi kaydedildi. DÖF aksiyon planı aşamasına geçirildi.";
+
+            return RedirectToAction(
+                nameof(Details),
+                new { id = record.Id });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AddActionPlanItem(
+            CreateActionPlanItemViewModel model)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+
+            if (currentUser == null || !currentUser.IsActive)
+                return Forbid();
+
+            var record = await _context.DofRecords
+                .FirstOrDefaultAsync(x => x.Id == model.DofRecordId);
+
+            if (record == null)
+                return NotFound();
+
+            if (record.Status != DofStatus.ActionPlanPending)
+            {
+                TempData["ErrorMessage"] =
+                    "Bu DÖF aksiyon planı aşamasında değildir.";
+
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = record.Id });
+            }
+            if (model.PlannedCompletionDate.HasValue &&
+                model.PlannedCompletionDate.Value.Date < DateTime.Today)
+            {
+                ModelState.AddModelError(
+                    nameof(model.PlannedCompletionDate),
+                    "Planlanan tamamlanma tarihi geçmiş bir tarih olamaz.");
+            }
+
+            if (model.Priority.HasValue &&
+                !Enum.IsDefined(
+                    typeof(ActionPriority),
+                    model.Priority.Value))
+            {
+                ModelState.AddModelError(
+                    nameof(model.Priority),
+                    "Geçerli bir aksiyon önceliği seçiniz.");
+            }
+
+            ApplicationUser? responsibleUser = null;
+
+            if (!string.IsNullOrWhiteSpace(model.ResponsibleUserId))
+            {
+                responsibleUser = await _context.Users
+                    .FirstOrDefaultAsync(x =>
+                        x.Id == model.ResponsibleUserId &&
+                        x.IsActive &&
+                        x.DepartmentId == record.DepartmentId);
+            }
+
+            if (responsibleUser == null)
+            {
+                ModelState.AddModelError(
+                    nameof(model.ResponsibleUserId),
+                    "Seçilen kullanıcı ilgili departmanda aktif değildir.");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                TempData["ErrorMessage"] = string.Join(
+                    " ",
+                    ModelState.Values
+                        .SelectMany(x => x.Errors)
+                        .Select(x => x.ErrorMessage));
+
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = record.Id });
+            }
+
+            var actionItem = new ActionPlanItem
+            {
+                DofRecordId = record.Id,
+                ActionDescription = model.ActionDescription.Trim(),
+                ResponsibleUserId = responsibleUser!.Id,
+                PlannedCompletionDate =
+                    model.PlannedCompletionDate!.Value.Date,
+                Priority = model.Priority!.Value,
+                Status = ActionItemStatus.Pending,
+                CreatedByUserId = currentUser.Id,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.ActionPlanItems.Add(actionItem);
+
+            record.UpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] =
+                "Yeni bir aksiyon planı eklendi.";
+
+            return RedirectToAction(
+                nameof(Details),
+                new { id = record.Id });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ApproveActionPlan(int id)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+
+            if (currentUser == null || !currentUser.IsActive)
+                return Forbid();
+
+            var record = await _context.DofRecords
+                .Include(x => x.ActionPlanItems)
+                .FirstOrDefaultAsync(x => x.Id == id);
+
+            if (record == null)
+                return NotFound();
+
+            if (record.Status != DofStatus.ActionPlanPending)
+            {
+                TempData["ErrorMessage"] =
+                    "Bu DÖF aksiyon planı aşamasında değildir.";
+
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = record.Id });
+            }
+
+            if (!record.ActionPlanItems.Any())
+            {
+                TempData["ErrorMessage"] =
+                    "Aksiyon planı onaylanmadan önce en az bir aksiyon eklenmelidir.";
+
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = record.Id });
+            }
+
+            record.Status = DofStatus.ImplementationInProgress;
+            record.UpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] =
+                "Aksiyon planı onaylandı. DÖF uygulama aşamasına geçirildi.";
 
             return RedirectToAction(
                 nameof(Details),

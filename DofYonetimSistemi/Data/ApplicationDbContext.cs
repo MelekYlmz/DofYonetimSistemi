@@ -41,7 +41,7 @@ namespace DofYonetimSistemi.Data
         public DbSet<DofDepartmentAssignment> DofDepartmentAssignments { get; set; } = null!;
         public DbSet<SolutionTeamAssignment> SolutionsTeams { get; set; } = null!;
         public DbSet<RootCauseAnalysis> RootCauseAnalyses { get; set; } = null!;
-
+        public DbSet<ActionPlanItem> ActionPlanItems { get; set; } = null!;
         public DbSet<TemporaryMeasure> TemporaryMeasures { get; set; } = null!;
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -234,6 +234,34 @@ namespace DofYonetimSistemi.Data
                 .HasOne(x => x.CreatedByUser)
                 .WithMany()
                 .HasForeignKey(x => x.CreatedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Bir DÖF kaydına birden fazla aksiyon bağlanabilir.
+            modelBuilder.Entity<ActionPlanItem>()
+                .HasOne(x => x.DofRecord)
+                .WithMany(x => x.ActionPlanItems)
+                .HasForeignKey(x => x.DofRecordId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Aksiyondan sorumlu kullanıcı bağlantısı.
+            modelBuilder.Entity<ActionPlanItem>()
+                .HasOne(x => x.ResponsibleUser)
+                .WithMany()
+                .HasForeignKey(x => x.ResponsibleUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Aksiyonu sisteme ekleyen kullanıcı bağlantısı.
+            modelBuilder.Entity<ActionPlanItem>()
+                .HasOne(x => x.CreatedByUser)
+                .WithMany()
+                .HasForeignKey(x => x.CreatedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Aksiyonu tamamlayan kullanıcı bağlantısı.
+            modelBuilder.Entity<ActionPlanItem>()
+                .HasOne(x => x.CompletedByUser)
+                .WithMany()
+                .HasForeignKey(x => x.CompletedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
 
