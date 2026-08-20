@@ -682,6 +682,79 @@ namespace DofYonetimSistemi.Controllers
                 new { id = record.Id });
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CompleteActionPlanItem(
+        CompleteActionPlanItemViewModel model)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+
+            if (currentUser == null || !currentUser.IsActive)
+                return Forbid();
+
+            var actionItem = await _context.ActionPlanItems
+                .Include(x => x.DofRecord)
+                .FirstOrDefaultAsync(x =>
+                    x.Id == model.ActionPlanItemId);
+
+            if (actionItem == null)
+                return NotFound();
+
+            if (actionItem.DofRecord.Status !=
+                DofStatus.ImplementationInProgress)
+            {
+                TempData["ErrorMessage"] =
+                    "Bu DÖF uygulama aşamasında değildir.";
+
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = actionItem.DofRecordId });
+            }
+
+            if (actionItem.Status != ActionItemStatus.Pending)
+            {
+                TempData["ErrorMessage"] =
+                    "Bu aksiyon daha önce tamamlanmıştır.";
+
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = actionItem.DofRecordId });
+            }
+
+            if (!ModelState.IsValid)
+            {
+                TempData["ErrorMessage"] = string.Join(
+                    " ",
+                    ModelState.Values
+                        .SelectMany(x => x.Errors)
+                        .Select(x => x.ErrorMessage));
+
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = actionItem.DofRecordId });
+            }
+
+            actionItem.Status = ActionItemStatus.Completed;
+
+            actionItem.CompletionDescription =
+                model.CompletionDescription.Trim();
+
+            actionItem.CompletedByUserId = currentUser.Id;
+            actionItem.CompletedAt = DateTime.UtcNow;
+            actionItem.UpdatedAt = DateTime.UtcNow;
+
+            actionItem.DofRecord.UpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] =
+                "Aksiyon başarıyla tamamlandı.";
+
+            return RedirectToAction(
+                nameof(Details),
+                new { id = actionItem.DofRecordId });
+        }
+
 
         [HttpPost]
         [ValidateAntiForgeryToken]
