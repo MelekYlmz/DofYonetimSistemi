@@ -31,6 +31,14 @@
         "RootCauseAnalyses",
         StringComparison.OrdinalIgnoreCase);
 
+    var isActionPlans = string.IsNullOrEmpty(currentArea)
+    && currentController.Equals(
+        "DofRecords",
+        StringComparison.OrdinalIgnoreCase)
+    && currentAction.Equals(
+        "ActionPlans",
+        StringComparison.OrdinalIgnoreCase);
+
     var isDofRecords = string.IsNullOrEmpty(currentArea)
        && currentController.Equals(
            "DofRecords",
@@ -39,7 +47,8 @@
        && !isQualityApprovals
        && !isTemporaryMeasures
        && !isSolutionTeamAssignments
-       && !isRootCauseAnalyses;
+       && !isRootCauseAnalyses
+       && !isActionPlans;
 
 
     var isUserManagement = currentArea.Equals("Admin", StringComparison.OrdinalIgnoreCase)
@@ -87,8 +96,15 @@
                        asp-action="RootCauseAnalyses">
                         <i>⌕</i>
                         Kök Neden Analizi
-                    </a>                    <a class="coming" href="#"><i>☷</i>Aksiyon Planları<em>Yakında</em></a>
-                    <a class="coming" href="#"><i>○</i>Kapatma İşlemleri<em>Yakında</em></a>
+                        <a class="@(isActionPlans ? "active" : null)"
+                           asp-area=""
+                           asp-controller="DofRecords"
+                           asp-action="ActionPlans">
+                            <i>☷</i>
+                            Aksiyon Planları
+                        </a> 
+                      </a>
+                        <a class="coming" href="#"><i>○</i>Kapatma İşlemleri<em>Yakında</em></a>
                     <span class="sidebar-label">YÖNETİM</span>
                     <a class="@(isUserManagement ? "active" : null)" asp-area="Admin" asp-controller="Users" asp-action="Index"><i>♙</i>Kullanıcı Yönetimi</a>
                     <a class="coming" href="#"><i>▥</i>Raporlar<em>Yakında</em></a>

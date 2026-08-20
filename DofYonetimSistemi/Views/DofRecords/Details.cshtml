@@ -857,6 +857,52 @@
                     </div>
                 </div>
             }
+
+            @if (Model.Status == DofStatus.ImplementationInProgress &&
+                        Model.ActionPlanItems.Any() &&
+                        Model.ActionPlanItems.All(x =>
+                        x.Status == ActionItemStatus.Completed))
+            {
+                <div class="card shadow-sm border-success mt-4">
+                    <div class="card-header fw-semibold">
+                        Uygulama Aşamasını Tamamla
+                    </div>
+
+                    <div class="card-body">
+                        <div class="alert alert-success">
+                            <div class="fw-semibold mb-1">
+                                ✓ Bütün aksiyonlar tamamlandı
+                            </div>
+
+                            <div>
+                                Plandaki
+                                <strong>@Model.ActionPlanItems.Count</strong>
+                                aksiyonun tamamı uygulanmıştır.
+                            </div>
+                        </div>
+
+                        <p class="text-muted">
+                            Uygulama aşamasını tamamladığınızda bu DÖF
+                            kapatma onayına gönderilecektir.
+                        </p>
+
+                        <form asp-action="CompleteImplementation"
+                              method="post">
+
+                            @Html.AntiForgeryToken()
+
+                            <input type="hidden"
+                                   name="id"
+                                   value="@Model.Id" />
+
+                            <button type="submit"
+                                    class="btn btn-success w-100">
+                                Uygulamayı Tamamla ve Kapatma Onayına Gönder
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            }
             @if (Model.TemporaryMeasureRequired == true)
             @if (Model.Status == DofStatus.TemporaryActionPending &&
                         Model.TemporaryMeasureRequired != null)

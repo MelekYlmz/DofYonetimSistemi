@@ -259,6 +259,24 @@ namespace DofYonetimSistemi.Controllers
             return View(records);
         }
 
+        [HttpGet]
+        public async Task<IActionResult> ActionPlans()
+        {
+            var records = await _context.DofRecords
+                .AsNoTracking()
+                .Where(x =>
+                    x.Status == DofStatus.ActionPlanPending ||
+                    x.Status == DofStatus.ImplementationInProgress)
+                .Include(x => x.Company)
+                .Include(x => x.ProductionSite)
+                .Include(x => x.Department)
+                .Include(x => x.ActionPlanItems)
+                .OrderBy(x => x.UpdatedAt ?? x.CreatedAt)
+                .ToListAsync();
+
+            return View(records);
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DecideQualityApproval(QualityApprovalViewModel model)
@@ -753,6 +771,68 @@ namespace DofYonetimSistemi.Controllers
             return RedirectToAction(
                 nameof(Details),
                 new { id = actionItem.DofRecordId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CompleteImplementation(int id)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+
+            if (currentUser == null || !currentUser.IsActive)
+                return Forbid();
+
+            var record = await _context.DofRecords
+                .Include(x => x.ActionPlanItems)
+                .FirstOrDefaultAsync(x => x.Id == id);
+
+            if (record == null)
+                return NotFound();
+
+            if (record.Status != DofStatus.ImplementationInProgress)
+            {
+                TempData["ErrorMessage"] =
+                    "Bu DÖF uygulama aşamasında değildir.";
+
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = record.Id });
+            }
+
+            if (!record.ActionPlanItems.Any())
+            {
+                TempData["ErrorMessage"] =
+                    "Bu DÖF'e ait herhangi bir aksiyon bulunmamaktadır.";
+
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = record.Id });
+            }
+
+            var hasPendingAction = record.ActionPlanItems.Any(x =>
+                x.Status != ActionItemStatus.Completed);
+
+            if (hasPendingAction)
+            {
+                TempData["ErrorMessage"] =
+                    "Uygulama aşamasını tamamlamak için bütün aksiyonlar tamamlanmalıdır.";
+
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = record.Id });
+            }
+
+            record.Status = DofStatus.ClosureApprovalPending;
+            record.UpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] =
+                "Uygulama aşaması tamamlandı. DÖF kapatma onayına gönderildi.";
+
+            return RedirectToAction(
+                nameof(Details),
+                new { id = record.Id });
         }
 
 
