@@ -285,8 +285,9 @@ namespace DofYonetimSistemi.Controllers
             var records = await _context.DofRecords
                 .AsNoTracking()
                 .Where(x =>
-                    x.Status == DofStatus.ClosureApprovalPending ||
-                    x.Status == DofStatus.Closed)
+                 x.Status == DofStatus.ClosureApprovalPending ||
+                 x.Status == DofStatus.Closed ||
+                 x.Status == DofStatus.Rejected)
                 .Include(x => x.Company)
                 .Include(x => x.ProductionSite)
                 .Include(x => x.Department)

@@ -9,8 +9,10 @@
         .ToList();
 
     var closedRecords = Model
-        .Where(x => x.Status == DofStatus.Closed)
-        .ToList();
+     .Where(x =>
+         x.Status == DofStatus.Closed ||
+         x.Status == DofStatus.Rejected)
+     .ToList();
 }
 
 <style>
@@ -158,9 +160,7 @@
                                 <td>@item.Department.Name</td>
 
                                 <td>
-                                    @((item.UpdatedAt ?? item.CreatedAt)
-                                                                .ToLocalTime()
-                                                                .ToString("dd.MM.yyyy HH:mm"))
+                                    @((item.UpdatedAt ?? item.CreatedAt).ToLocalTime().ToString("dd.MM.yyyy HH:mm"))
                         </td>
 
                                 <td>
@@ -175,7 +175,6 @@
                                        asp-route-id="@item.Id"
                                        class="closure-review-button">
                                         Onayı İncele
-                                        <span aria-hidden="true">→</span>
                                     </a>
                                 </td>
                             </tr>
@@ -187,7 +186,7 @@
     }
 
     <div class="d-flex align-items-center gap-2 mb-3">
-        <h4 class="mb-0">Kapatılan DÖF’ler</h4>
+        <h4 class="mb-0">Kapatılan DÖF Kayıtları</h4>
 
         <span class="badge bg-secondary">
             @closedRecords.Count kayıt
@@ -239,15 +238,22 @@
                                 <td>@item.Department.Name</td>
 
                                 <td>
-                                    @((item.UpdatedAt ?? item.CreatedAt)
-                                                                .ToLocalTime()
-                                                                .ToString("dd.MM.yyyy HH:mm"))
+                                    @((item.UpdatedAt ?? item.CreatedAt).ToLocalTime().ToString("dd.MM.yyyy HH:mm"))
                         </td>
 
                                 <td>
-                                    <span class="closed-status-badge">
-                                        ✓ Tamamlandı
-                                    </span>
+                            @if (item.Status == DofStatus.Closed)
+                                    {
+                                        <span class="closed-status-badge">
+                                            ✓ Tamamlandı
+                                        </span>
+                                    }
+                                    else if (item.Status == DofStatus.Rejected)
+                                    {
+                                        <span class="badge bg-danger">
+                                            Reddedildi
+                                        </span>
+                                    }
                                 </td>
 
                                 <td class="text-end">
