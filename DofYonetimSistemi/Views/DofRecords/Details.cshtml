@@ -78,6 +78,214 @@
                     }
                 </div>
             </div>
+            @if (Model.TemporaryMeasureRequired != null ||
+                        Model.TemporaryMeasures.Any())
+            {
+                <div class="card shadow-sm mt-4">
+                    <div class="card-header fw-semibold">
+                        Geçici Önlem Geçmişi
+                    </div>
+
+                    <div class="card-body">
+                        @if (Model.TemporaryMeasureRequired == false)
+                        {
+                            <div class="alert alert-light border mb-0">
+                                <div class="fw-semibold mb-2">
+                                    Geçici önlem gerekli görülmedi
+                                </div>
+
+                                <small class="text-muted d-block mb-1">
+                                    Karar Gerekçesi
+                                </small>
+
+                                <div>
+                                    @Model.TemporaryMeasureNotRequiredReason
+                                </div>
+                            </div>
+                        }
+                        else if (!Model.TemporaryMeasures.Any())
+                        {
+                            <p class="text-muted mb-0">
+                                Henüz geçici önlem eklenmedi.
+                            </p>
+                        }
+                        else
+                        {
+                            @foreach (var measure in Model.TemporaryMeasures
+                                                .OrderByDescending(x => x.CreatedAt))
+                            {
+                                <div class="border-start border-3 border-warning ps-3 mb-4">
+                                    <div class="d-flex justify-content-between align-items-start gap-3">
+                                        <div class="fw-semibold">
+                                            @measure.Description
+                                        </div>
+
+                                        @if (measure.Status ==
+                                                                    TemporaryMeasureStatus.Completed)
+                                        {
+                                            <span class="badge bg-success">
+                                                ✓ Tamamlandı
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning text-dark">
+                                                ◷ Bekliyor
+                                            </span>
+                                        }
+                                    </div>
+
+                                    <div class="row g-3 mt-1">
+                                        <div class="col-md-6">
+                                            <small class="text-muted d-block">
+                                                Sorumlu Kullanıcı
+                                            </small>
+
+                                            @measure.ResponsibleUser.FullName
+                                        </div>
+
+                                        <div class="col-md-6">
+                                            <small class="text-muted d-block">
+                                                Planlanan Bitiş Tarihi
+                                            </small>
+
+                                            @measure.PlannedCompletionDate.ToString("dd.MM.yyyy")
+                                        </div>
+                                    </div>
+
+                                    <small class="text-muted d-block mt-3">
+                                        Ekleyen:
+                                        @measure.CreatedByUser.FullName
+                                        ·
+                                        @measure.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                                    </small>
+
+                                    @if (measure.Status ==
+                                                            TemporaryMeasureStatus.Pending &&
+                                                            Model.Status ==
+                                                            DofStatus.TemporaryActionPending)
+                                    {
+                                        <div class="d-flex justify-content-end mt-3">
+                                            <button type="button"
+                                                    class="btn btn-sm btn-success"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#completeTemporaryMeasureModal-@measure.Id">
+                                                ✓ Geçici Önlemi Tamamla
+                                            </button>
+                                        </div>
+
+                                        <div class="modal fade"
+                                             id="completeTemporaryMeasureModal-@measure.Id"
+                                             tabindex="-1"
+                                             aria-labelledby="completeTemporaryMeasureModalLabel-@measure.Id"
+                                             aria-hidden="true">
+
+                                            <div class="modal-dialog modal-dialog-centered">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <div>
+                                                            <h5 class="modal-title"
+                                                                id="completeTemporaryMeasureModalLabel-@measure.Id">
+                                                                Geçici Önlemi Tamamla
+                                                            </h5>
+
+                                                            <small class="text-muted">
+                                                                Uygulanan geçici önlemin sonucunu giriniz.
+                                                            </small>
+                                                        </div>
+
+                                                        <button type="button"
+                                                                class="btn-close"
+                                                                data-bs-dismiss="modal"
+                                                                aria-label="Kapat">
+                                                        </button>
+                                                    </div>
+
+                                                    <form asp-action="CompleteTemporaryMeasure"
+                                                          method="post">
+
+                                                        @Html.AntiForgeryToken()
+
+                                                        <input type="hidden"
+                                                               name="TemporaryMeasureId"
+                                                               value="@measure.Id" />
+
+                                                        <div class="modal-body">
+                                                            <div class="alert alert-light border">
+                                                                <small class="text-muted d-block mb-1">
+                                                                    Geçici Önlem
+                                                                </small>
+
+                                                                <div class="fw-semibold">
+                                                                    @measure.Description
+                                                                </div>
+                                                            </div>
+
+                                                            <div class="mb-3">
+                                                                <label class="form-label">
+                                                                    Yapılan İşlem Açıklaması
+                                                                </label>
+
+                                                                <textarea name="CompletionDescription"
+                                                          class="form-control"
+                                                          rows="5"
+                                                          maxlength="2000"
+                                                          required
+                                                          placeholder="Geçici önlem kapsamında yapılan işlemi ve sonucu açıklayınız."></textarea>
+
+                                                                <div class="form-text">
+                                                                    Tamamlayan kullanıcı ve tarih sistem tarafından otomatik kaydedilecektir.
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="modal-footer">
+                                                            <button type="button"
+                                                                    class="btn btn-outline-secondary"
+                                                                    data-bs-dismiss="modal">
+                                                                Vazgeç
+                                                            </button>
+
+                                                            <button type="submit"
+                                                                    class="btn btn-success">
+                                                                ✓ Geçici Önlemi Tamamla
+                                                            </button>
+                                                        </div>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+
+                                    @if (measure.Status == TemporaryMeasureStatus.Completed)
+                                    {
+                                        <hr />
+
+                                        <div>
+                                            <small class="text-muted d-block mb-1">
+                                                Yapılan İşlem Açıklaması
+                                            </small>
+
+                                            <div style="white-space: pre-wrap;">@measure.CompletionDescription</div>
+                                        </div>
+
+                                        <small class="text-muted d-block mt-3">
+                                            Tamamlayan:
+                                            @(measure.CompletedByUser?.FullName ?? "-")
+                                            ·
+                                            @(measure.ActualCompletionDate.HasValue
+                                                                        ? measure.ActualCompletionDate.Value
+                                                                        .ToLocalTime()
+                                                                        .ToString("dd.MM.yyyy HH:mm")
+                                                                        : "-")
+                        </small>
+                                                }
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            }
             <div class="card shadow-sm mt-4">
                 <div class="card-header fw-semibold">Çözüm Ekibi Atama Geçmişi</div>
                 <div class="card-body">
@@ -903,7 +1111,7 @@
                     </div>
                 </div>
             }
-     
+
             @if (Model.Status == DofStatus.ClosureApprovalPending)
             {
                 <div class="card shadow-sm border-danger mt-4">
@@ -1016,58 +1224,56 @@
                     </div>
                 </div>
             }
-            
-            @if (Model.TemporaryMeasureRequired == true)
             @if (Model.Status == DofStatus.TemporaryActionPending &&
-                            Model.TemporaryMeasureRequired != null)
-                {
-                    var canFinishTemporaryMeasureStage =
-                    Model.TemporaryMeasureRequired == false ||
-                    (Model.TemporaryMeasures != null &&
-                    Model.TemporaryMeasures.Any() &&
-                    Model.TemporaryMeasures.All(x =>
-                    x.Status == TemporaryMeasureStatus.Completed));
+                        Model.TemporaryMeasureRequired != null)
+            {
+                var canFinishTemporaryMeasureStage =
+                Model.TemporaryMeasureRequired == false ||
+                (Model.TemporaryMeasures != null &&
+                Model.TemporaryMeasures.Any() &&
+                Model.TemporaryMeasures.All(x =>
+                x.Status == TemporaryMeasureStatus.Completed));
 
-                    <div class="card shadow-sm border-success mt-4">
-                        <div class="card-header fw-semibold">
-                            Geçici Önlem Aşamasını Tamamla
-                        </div>
-
-                        <div class="card-body">
-                            @if (canFinishTemporaryMeasureStage)
-                            {
-                                <p>
-                                    Geçici önlem aşaması tamamlanmaya hazırdır.
-                                    DÖF çözüm ekibi ataması aşamasına geçirilecektir.
-                                </p>
-
-                                <form asp-action="FinishTemporaryMeasureStage"
-                                      method="post">
-                                    @Html.AntiForgeryToken()
-
-                                    <input type="hidden"
-                                           name="id"
-                                           value="@Model.Id" />
-
-
-                                    <button type="submit"
-                                            class="btn btn-success w-100">
-                                        Geçici Önlem Aşamasını Tamamla
-                                    </button>
-
-
-                                </form>
-                            }
-                            else
-                            {
-                                <div class="alert alert-warning mb-0">
-                                    Bu aşamayı tamamlamak için en az bir geçici önlem
-                                    eklenmeli ve eklenen bütün önlemler tamamlanmalıdır.
-                                </div>
-                            }
-                        </div>
+                <div class="card shadow-sm border-success mt-4">
+                    <div class="card-header fw-semibold">
+                        Geçici Önlem Aşamasını Tamamla
                     </div>
-                }
+
+                    <div class="card-body">
+                        @if (canFinishTemporaryMeasureStage)
+                        {
+                            <p>
+                                Geçici önlem aşaması tamamlanmaya hazırdır.
+                                DÖF çözüm ekibi ataması aşamasına geçirilecektir.
+                            </p>
+
+                            <form asp-action="FinishTemporaryMeasureStage"
+                                  method="post">
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden"
+                                       name="id"
+                                       value="@Model.Id" />
+
+
+                                <button type="submit"
+                                        class="btn btn-success w-100">
+                                    Geçici Önlem Aşamasını Tamamla
+                                </button>
+
+
+                            </form>
+                        }
+                        else
+                        {
+                            <div class="alert alert-warning mb-0">
+                                Bu aşamayı tamamlamak için en az bir geçici önlem
+                                eklenmeli ve eklenen bütün önlemler tamamlanmalıdır.
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
 
 
             <div class="card shadow-sm mt-4">

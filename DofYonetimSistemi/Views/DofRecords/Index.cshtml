@@ -23,32 +23,10 @@
         border-left: 4px solid #dc6872;
     }
 
-    .completed-status-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        padding: 5px 9px;
-        color: #a61b29;
-        background-color: #ffdfe2;
-        border: 1px solid #f2a8af;
-        border-radius: 6px;
-        font-size: 13px;
-        font-weight: 600;
-        white-space: nowrap;
-    }
-
-    .rejected-status-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        padding: 5px 9px;
-        color: #8f1723;
-        background-color: #ffdfe2;
-        border: 1px solid #eb9ca4;
-        border-radius: 6px;
-        font-size: 13px;
-        font-weight: 600;
-        white-space: nowrap;
+    .terminal-status-badge {
+        color: #9f1239;
+        background-color: #ffe4e6;
+        border-color: #fda4af;
     }
 </style>
 
@@ -115,14 +93,16 @@
                             <td>
                                 @if (item.Status == DofStatus.Closed)
                                 {
-                                    <span class="completed-status-badge">
-                                        ✓ Tamamlandı
+                                    <span class="badge dof-status-badge terminal-status-badge"
+                                          title="DÖF süreci tamamlanarak kapatılmıştır.">
+                                        Tamamlandı
                                     </span>
                                 }
                                 else if (item.Status == DofStatus.Rejected)
                                 {
-                                    <span class="rejected-status-badge">
-                                        ✕ Reddedildi · Otomatik Kapatıldı
+                                    <span class="badge dof-status-badge terminal-status-badge"
+                                          title="Reddedilen DÖF otomatik olarak kapatılmıştır.">
+                                        Reddedildi
                                     </span>
                                 }
                                 else

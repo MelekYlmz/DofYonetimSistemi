@@ -42,15 +42,51 @@
     .pending-status-badge {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
+        gap: 7px;
         padding: 6px 10px;
-        color: #8a5b00;
-        background-color: #fff4d6;
-        border: 1px solid #f0cf77;
-        border-radius: 20px;
+        color: #9a6700;
+        background-color: #fff8e6;
+        border: 1px solid #f2d58a;
+        border-radius: 8px;
         font-size: 13px;
         font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
     }
+
+    .pending-status-dot {
+        width: 7px;
+        height: 7px;
+        background-color: #e5a000;
+        border-radius: 50%;
+        box-shadow: 0 0 0 3px rgba(229, 160, 0, 0.14);
+    }
+
+    .closure-review-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 7px 11px;
+        color: #1d4ed8;
+        background-color: #eff6ff;
+        border: 1px solid #bfdbfe;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: all 0.18s ease;
+    }
+
+        .closure-review-button:hover {
+            color: #ffffff;
+            background-color: #2563eb;
+            border-color: #2563eb;
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.18);
+            transform: translateY(-1px);
+        }
 </style>
 
 <div class="container-fluid py-4">
@@ -96,7 +132,7 @@
                             <th>Departman</th>
                             <th>Onaya Gönderilme Tarihi</th>
                             <th>Durum</th>
-                            <th></th>
+                            <th class="text-end">İşlem</th>
                         </tr>
                     </thead>
 
@@ -129,15 +165,17 @@
 
                                 <td>
                                     <span class="pending-status-badge">
-                                        ◷ Kapatma Onayı Bekliyor
+                                        <span class="pending-status-dot"></span>
+                                        Onay Bekliyor
                                     </span>
                                 </td>
 
                                 <td class="text-end">
                                     <a asp-action="Details"
                                        asp-route-id="@item.Id"
-                                       class="btn btn-sm btn-primary">
-                                        Kapatma Onayını İncele
+                                       class="closure-review-button">
+                                        Onayı İncele
+                                        <span aria-hidden="true">→</span>
                                     </a>
                                 </td>
                             </tr>
