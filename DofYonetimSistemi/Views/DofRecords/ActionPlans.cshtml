@@ -87,8 +87,7 @@
                                 </td>
 
                                 <td>
-                                    @if (item.Status ==
-                                                                DofStatus.ActionPlanPending)
+                                    @if (item.Status == DofStatus.ActionPlanPending)
                                     {
                                         <span class="badge bg-warning text-dark">
                                             Aksiyon Planı Bekliyor
@@ -100,52 +99,49 @@
                                             Uygulama Devam Ediyor
                                         </span>
                                     }
-                            </td>
+                                </td>
 
-                            <td>
-                                <div class="d-flex justify-content-between mb-1">
-                                    <small>
-                                        @completedActionCount /
-                                        @totalActionCount tamamlandı
-                                    </small>
+                                <td>
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <small>
+                                            @completedActionCount /
+                                            @totalActionCount tamamlandı
+                                        </small>
 
-                                    <small class="fw-semibold">
-                                        %@progressPercent
-                                    </small>
-                                </div>
-
-                                <div class="progress"
-                                     style="height: 7px;">
-
-                                    <div class="progress-bar"
-                                         role="progressbar"
-                                         style="width: @(progressPercent)%;"
-                                         aria-valuenow="@progressPercent"
-                                         aria-valuemin="0"
-                                         aria-valuemax="100">
+                                        <small class="fw-semibold">
+                                            %@progressPercent
+                                        </small>
                                     </div>
-                                </div>
-                            </td>
 
-                            <td>
-                                @((item.UpdatedAt ?? item.CreatedAt)
-                                                            .ToLocalTime()
-                                                            .ToString("dd.MM.yyyy HH:mm"))
-                        </td>
+                                    <div class="progress"
+                                         style="height: 7px;">
+
+                                        <div class="progress-bar"
+                                             role="progressbar"
+                                             style="width: @(progressPercent)%;"
+                                             aria-valuenow="@progressPercent"
+                                             aria-valuemin="0"
+                                             aria-valuemax="100">
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <td>
+                                    @((item.UpdatedAt ?? item.CreatedAt).ToLocalTime().ToString("dd.MM.yyyy HH:mm"))
+                                </td>
 
                                 <td class="text-end">
                                     <a asp-action="Details"
                                        asp-route-id="@item.Id"
                                        class="btn btn-sm btn-primary">
 
-                                @if (item.Status ==
-                                                                DofStatus.ActionPlanPending)
+                                        @if (item.Status == DofStatus.ActionPlanPending)
                                         {
                                             <text>Planı Hazırla</text>
                                         }
                                         else
                                         {
-                                            <text>Uygulamayı Takip Et</text>
+                                            <text>İncele</text>
                                         }
                                     </a>
                                 </td>

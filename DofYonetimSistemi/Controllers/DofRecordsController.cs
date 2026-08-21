@@ -386,7 +386,7 @@ namespace DofYonetimSistemi.Controllers
             if (record == null)
                 return NotFound();
 
-            var isAdmin = await _userManager.IsInRoleAsync(currentUser,"SistemYoneticisi");
+            var isAdmin = await _userManager.IsInRoleAsync(currentUser, "SistemYoneticisi");
 
             var latestAssignedManagerId =
                 await _context.DofDepartmentAssignments
@@ -469,15 +469,15 @@ namespace DofYonetimSistemi.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CompleteRootCauseAnalysis(RootCauseAnalysisViewModel model)
-            /*
-            Oturumdaki aktif kullanıcıyı alır.
-            DÖF kaydını bulur.
-            Kaydın kök neden aşamasında olduğunu kontrol eder.
-            Aynı DÖF’e ikinci bir analiz eklenmesini engeller.
-            Form alanlarını doğrular.
-            Kök neden analizini kaydeder.
-            DÖF durumunu ActionPlanPending yapar.
-            */
+        /*
+        Oturumdaki aktif kullanıcıyı alır.
+        DÖF kaydını bulur.
+        Kaydın kök neden aşamasında olduğunu kontrol eder.
+        Aynı DÖF’e ikinci bir analiz eklenmesini engeller.
+        Form alanlarını doğrular.
+        Kök neden analizini kaydeder.
+        DÖF durumunu ActionPlanPending yapar.
+        */
         {
             var currentUser = await _userManager.GetUserAsync(User);
 
@@ -863,19 +863,19 @@ namespace DofYonetimSistemi.Controllers
                 currentUser,
                 "SistemYoneticisi");
 
-            var isAssignedManager = 
-                await _context.DofDepartmentAssignments.AnyAsync(x=>
+            var isAssignedManager =
+                await _context.DofDepartmentAssignments.AnyAsync(x =>
                 x.DofRecordId == record.Id &&
                 x.AssignedManagerId == currentUser.Id);
 
-            if(!isAdmin && !isAssignedManager)
+            if (!isAdmin && !isAssignedManager)
             {
                 ModelState.AddModelError(
                     string.Empty,
                     "Bu DÖF için geçici önlem kararı verme yetkiniz bulunmamaktadır");
             }
 
-            if(model.TemporaryMeasureRequired == false &&
+            if (model.TemporaryMeasureRequired == false &&
                 string.IsNullOrWhiteSpace(model.NotRequiredReason))
             {
                 ModelState.AddModelError(

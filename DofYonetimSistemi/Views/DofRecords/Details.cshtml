@@ -358,7 +358,7 @@
             }
 
         </div>
-       
+
 
         <div class="col-lg-4">
             @if (Model.Status == DofStatus.QualityApprovalPending)
@@ -393,7 +393,7 @@
                     </div>
                 </div>
             }
-            
+
             @if (Model.Status == DofStatus.DepartmentAssignmentPending)
             {
                 <div class="card shadow-sm border-success mt-4">
@@ -904,56 +904,56 @@
                 </div>
             }
             @if (Model.TemporaryMeasureRequired == true)
-            @if (Model.Status == DofStatus.TemporaryActionPending &&
-                        Model.TemporaryMeasureRequired != null)
-            {
-                var canFinishTemporaryMeasureStage =
-                Model.TemporaryMeasureRequired == false ||
-                (Model.TemporaryMeasures != null &&
-                Model.TemporaryMeasures.Any() &&
-                Model.TemporaryMeasures.All(x =>
-                x.Status == TemporaryMeasureStatus.Completed));
+                @if (Model.Status == DofStatus.TemporaryActionPending &&
+                            Model.TemporaryMeasureRequired != null)
+                {
+                    var canFinishTemporaryMeasureStage =
+                    Model.TemporaryMeasureRequired == false ||
+                    (Model.TemporaryMeasures != null &&
+                    Model.TemporaryMeasures.Any() &&
+                    Model.TemporaryMeasures.All(x =>
+                    x.Status == TemporaryMeasureStatus.Completed));
 
-                <div class="card shadow-sm border-success mt-4">
-                    <div class="card-header fw-semibold">
-                        Geçici Önlem Aşamasını Tamamla
+                    <div class="card shadow-sm border-success mt-4">
+                        <div class="card-header fw-semibold">
+                            Geçici Önlem Aşamasını Tamamla
+                        </div>
+
+                        <div class="card-body">
+                            @if (canFinishTemporaryMeasureStage)
+                            {
+                                <p>
+                                    Geçici önlem aşaması tamamlanmaya hazırdır.
+                                    DÖF çözüm ekibi ataması aşamasına geçirilecektir.
+                                </p>
+
+                                <form asp-action="FinishTemporaryMeasureStage"
+                                      method="post">
+                                    @Html.AntiForgeryToken()
+
+                                    <input type="hidden"
+                                           name="id"
+                                           value="@Model.Id" />
+
+
+                                    <button type="submit"
+                                            class="btn btn-success w-100">
+                                        Geçici Önlem Aşamasını Tamamla
+                                    </button>
+
+
+                                </form>
+                            }
+                            else
+                            {
+                                <div class="alert alert-warning mb-0">
+                                    Bu aşamayı tamamlamak için en az bir geçici önlem
+                                    eklenmeli ve eklenen bütün önlemler tamamlanmalıdır.
+                                </div>
+                            }
+                        </div>
                     </div>
-
-                    <div class="card-body">
-                        @if (canFinishTemporaryMeasureStage)
-                        {
-                            <p>
-                                Geçici önlem aşaması tamamlanmaya hazırdır.
-                                DÖF çözüm ekibi ataması aşamasına geçirilecektir.
-                            </p>
-
-                            <form asp-action="FinishTemporaryMeasureStage"
-                                  method="post">
-                                @Html.AntiForgeryToken()
-
-                                <input type="hidden"
-                                       name="id"
-                                       value="@Model.Id" />
-
-
-                                <button type="submit"
-                                        class="btn btn-success w-100">
-                                    Geçici Önlem Aşamasını Tamamla
-                                </button>
-
-
-                            </form>
-                        }
-                        else
-                        {
-                            <div class="alert alert-warning mb-0">
-                                Bu aşamayı tamamlamak için en az bir geçici önlem
-                                eklenmeli ve eklenen bütün önlemler tamamlanmalıdır.
-                            </div>
-                        }
-                    </div>
-                </div>
-            }
+                }
 
 
             <div class="card shadow-sm mt-4">
