@@ -84,6 +84,51 @@ namespace DofYonetimSistemi.Migrations
                     b.ToTable("ActionPlanItems");
                 });
 
+            modelBuilder.Entity("DofYonetimSistemi.Models.Dof.DofAttachment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("DofRecordId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("FileSize")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("StoredFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UploadedByUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DofRecordId");
+
+                    b.HasIndex("UploadedByUserId");
+
+                    b.ToTable("DofAttachments");
+                });
+
             modelBuilder.Entity("DofYonetimSistemi.Models.Dof.DofClosureApproval", b =>
                 {
                     b.Property<int>("Id")
@@ -976,6 +1021,25 @@ namespace DofYonetimSistemi.Migrations
                     b.Navigation("ResponsibleUser");
                 });
 
+            modelBuilder.Entity("DofYonetimSistemi.Models.Dof.DofAttachment", b =>
+                {
+                    b.HasOne("DofYonetimSistemi.Models.Dof.DofRecord", "DofRecord")
+                        .WithMany("Attachments")
+                        .HasForeignKey("DofRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DofYonetimSistemi.Models.Identity.ApplicationUser", "UploadedByUser")
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("DofRecord");
+
+                    b.Navigation("UploadedByUser");
+                });
+
             modelBuilder.Entity("DofYonetimSistemi.Models.Dof.DofClosureApproval", b =>
                 {
                     b.HasOne("DofYonetimSistemi.Models.Identity.ApplicationUser", "ApprovedByUser")
@@ -1338,6 +1402,8 @@ namespace DofYonetimSistemi.Migrations
             modelBuilder.Entity("DofYonetimSistemi.Models.Dof.DofRecord", b =>
                 {
                     b.Navigation("ActionPlanItems");
+
+                    b.Navigation("Attachments");
 
                     b.Navigation("ClosureApproval");
 

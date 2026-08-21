@@ -6,6 +6,13 @@
 @functions {
     string DisplayName(Enum value) => value.GetType().GetMember(value.ToString()).First().GetCustomAttribute<DisplayAttribute>()?.Name ?? value.ToString();
     string StatusClass(DofStatus status) => $"dof-status-badge dof-status-{status}";
+    string FormatFileSize(long fileSize)
+    {
+        if (fileSize >= 1024 * 1024)
+            return $"{fileSize / 1024d / 1024d:N2} MB";
+
+        return $"{fileSize / 1024d:N1} KB";
+    }
 }
 @{
     ViewData["Title"] = $"{Model.DofNumber} Detayı";
@@ -41,6 +48,57 @@
                         <div class="col-md-6"><small class="text-muted d-block">Tespit Tarihi</small>@Model.DetectionDate.ToString("dd.MM.yyyy")</div>
                         <div class="col-12"><hr /><small class="text-muted d-block mb-1">Sorunun Detaylı Açıklaması</small><div style="white-space: pre-wrap">@Model.Description</div></div>
                     </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Eklentiler</span>
+
+                    <span class="badge bg-secondary">
+                        @Model.Attachments.Count dosya
+                    </span>
+                </div>
+
+                <div class="card-body">
+                    @if (!Model.Attachments.Any())
+                    {
+                        <p class="text-muted mb-0">
+                            Bu DÖF kaydına eklenti eklenmemiştir.
+                        </p>
+                    }
+                    else
+                    {
+                        <div class="list-group list-group-flush">
+                            @foreach (var attachment in Model.Attachments
+                                                    .OrderByDescending(x => x.UploadedAt))
+                            {
+                                <div class="list-group-item px-0">
+                                    <div class="d-flex justify-content-between align-items-center gap-3">
+                                        <div>
+                                            <div class="fw-semibold">
+                                                📎 @attachment.OriginalFileName
+                                            </div>
+
+                                            <small class="text-muted">
+                                                @FormatFileSize(attachment.FileSize)
+                                                ·
+                                                @attachment.UploadedByUser.FullName
+                                                ·
+                                                @attachment.UploadedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                                            </small>
+                                        </div>
+
+                                        <a asp-action="DownloadAttachment"
+                                           asp-route-id="@attachment.Id"
+                                           class="btn btn-sm btn-outline-primary">
+                                            İndir
+                                        </a>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
                 </div>
             </div>
 

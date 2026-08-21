@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc.Rendering;
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Http;
 
 namespace DofYonetimSistemi.ViewModels.Dof
 {
@@ -48,6 +49,9 @@ namespace DofYonetimSistemi.ViewModels.Dof
         [Required(ErrorMessage = "Sorunun detaylı açıklaması zorunludur."), StringLength(4000)]
         [Display(Name = "Sorunun Detaylı Açıklaması")]
         public string Description { get; set; } = string.Empty;
+
+        [Display(Name = "Ek Dosyalar")]
+        public List<IFormFile> Attachments { get; set; } = new();
 
         public List<SelectListItem> Companies { get; set; } = new();
         public List<SelectListItem> Factories { get; set; } = new();

@@ -99,5 +99,9 @@ namespace DofYonetimSistemi.Models.Dof
         [Display(Name = "Geçici Önlem Karar Tarihi")]
         public DateTime? TemporaryMeasureDecisionDate { get; set; }
 
-        public ICollection<TemporaryMeasure> TemporaryMeasures { get; set; } = new List<TemporaryMeasure>();    }
+        public ICollection<TemporaryMeasure> TemporaryMeasures { get; set; } = new List<TemporaryMeasure>();
+
+        public ICollection<DofAttachment> Attachments { get; set; } = new List<DofAttachment>();
+
+    }
 }

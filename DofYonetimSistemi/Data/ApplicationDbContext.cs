@@ -43,6 +43,7 @@ namespace DofYonetimSistemi.Data
         public DbSet<RootCauseAnalysis> RootCauseAnalyses { get; set; } = null!;
         public DbSet<ActionPlanItem> ActionPlanItems { get; set; } = null!;
         public DbSet<DofClosureApproval> DofClosureApprovals { get; set; } = null!;
+        public DbSet<DofAttachment> DofAttachments { get; set; } = null!;
         public DbSet<TemporaryMeasure> TemporaryMeasures { get; set; } = null!;
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -277,6 +278,19 @@ namespace DofYonetimSistemi.Data
                 .HasOne(x => x.ApprovedByUser)
                 .WithMany()
                 .HasForeignKey(x => x.ApprovedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            //İlk ilişki, eklentiyi DÖF’e bağlar. İkinci ilişki ise dosyayı yükleyen kullanıcıyı bağlar.
+            modelBuilder.Entity<DofAttachment>()
+                .HasOne(x => x.DofRecord)
+                .WithMany(x => x.Attachments)
+                .HasForeignKey(x => x.DofRecordId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<DofAttachment>()
+                .HasOne(x => x.UploadedByUser)
+                .WithMany()
+                .HasForeignKey(x => x.UploadedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             //Bu ilişki, geçici önlemin gerekli olup olmadığı

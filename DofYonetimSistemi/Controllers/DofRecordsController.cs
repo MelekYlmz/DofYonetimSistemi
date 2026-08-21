@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Hosting;
 
 namespace DofYonetimSistemi.Controllers
 {
@@ -16,10 +17,29 @@ namespace DofYonetimSistemi.Controllers
         private readonly ApplicationDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
 
-        public DofRecordsController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
+        private readonly IWebHostEnvironment _environment;
+
+        private const long MaxAttachmentSize = 10 * 1024 * 1024;
+        private const int MaxAttachmentCount = 5;
+
+        private static readonly string[] AllowedAttachmentExtensions =
+        {
+     
+            ".pdf",  
+            ".png",
+            ".jpg",
+            ".jpeg",
+            ".docx",
+            ".xlsx"
+        };
+        public DofRecordsController(
+            ApplicationDbContext context,
+            UserManager<ApplicationUser> userManager,
+            IWebHostEnvironment environment)
         {
             _context = context;
             _userManager = userManager;
+            _environment = environment;
         }
 
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
@@ -85,6 +105,8 @@ namespace DofYonetimSistemi.Controllers
                     .ThenInclude(x => x.CompletedByUser)
                 .Include(x => x.TemporaryMeasures)
                     .ThenInclude(x => x.CreatedByUser)
+                .Include(x => x.Attachments)
+                    .ThenInclude(x => x.UploadedByUser)
                 .FirstOrDefaultAsync(x => x.Id == id);
 
             if (record != null &&
@@ -191,6 +213,42 @@ namespace DofYonetimSistemi.Controllers
             return record == null
                 ? NotFound()
                 : View(record);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> DownloadAttachment(int id)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+
+            if (currentUser == null || !currentUser.IsActive)
+                return Forbid();
+
+            var attachment = await _context.DofAttachments
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Id == id);
+
+            if (attachment == null)
+                return NotFound();
+
+            var safeStoredFileName =
+                Path.GetFileName(attachment.StoredFileName);
+
+            if (safeStoredFileName != attachment.StoredFileName)
+                return NotFound();
+
+            var filePath = Path.Combine(
+                _environment.ContentRootPath,
+                "App_Data",
+                "DofAttachments",
+                safeStoredFileName);
+
+            if (!System.IO.File.Exists(filePath))
+                return NotFound();
+
+            return PhysicalFile(
+                filePath,
+                attachment.ContentType,
+                attachment.OriginalFileName);
         }
 
         [HttpGet]
@@ -1328,6 +1386,44 @@ namespace DofYonetimSistemi.Controllers
                 !await _context.Departments.AnyAsync(x => x.Id == model.DepartmentId && x.ProductionSiteId == model.ProductionSiteId && x.IsActive))
                 ModelState.AddModelError(nameof(model.DepartmentId), "Seçilen departman bu üretim yerine bağlı değildir.");
 
+            var uploadedAttachments = model.Attachments
+              .Where(x => x.Length > 0)
+              .ToList();
+
+            if (uploadedAttachments.Count > MaxAttachmentCount)
+            {
+                ModelState.AddModelError(
+                    nameof(model.Attachments),
+                    $"En fazla {MaxAttachmentCount} dosya ekleyebilirsiniz.");
+            }
+
+            foreach (var attachment in uploadedAttachments)
+            {
+                var originalFileName = Path.GetFileName(attachment.FileName);
+                var extension = Path.GetExtension(originalFileName).ToLowerInvariant();
+
+                if (!AllowedAttachmentExtensions.Contains(extension))
+                {
+                    ModelState.AddModelError(
+                        nameof(model.Attachments),
+                        $"{originalFileName} dosya türüne izin verilmiyor.");
+                }
+
+                if (attachment.Length > MaxAttachmentSize)
+                {
+                    ModelState.AddModelError(
+                        nameof(model.Attachments),
+                        $"{originalFileName} dosyası 10 MB sınırını aşıyor.");
+                }
+
+                if (originalFileName.Length > 255)
+                {
+                    ModelState.AddModelError(
+                        nameof(model.Attachments),
+                        "Dosya adı en fazla 255 karakter olabilir.");
+                }
+            }
+
             if (!ModelState.IsValid)
             {
                 await PrepareFormAsync(model);
@@ -1354,6 +1450,59 @@ namespace DofYonetimSistemi.Controllers
             };
 
             _context.DofRecords.Add(record);
+            await _context.SaveChangesAsync();
+
+            var attachmentDirectory = Path.Combine(
+             _environment.ContentRootPath,
+             "App_Data",
+             "DofAttachments");
+
+            Directory.CreateDirectory(attachmentDirectory);
+
+            foreach (var attachment in uploadedAttachments)
+            {
+                var originalFileName = Path.GetFileName(attachment.FileName);
+                var extension = Path
+                    .GetExtension(originalFileName)
+                    .ToLowerInvariant();
+
+                var storedFileName =
+                    $"{Guid.NewGuid():N}{extension}";
+
+                var filePath = Path.Combine(
+                    attachmentDirectory,
+                    storedFileName);
+
+                await using (var fileStream = new FileStream(
+                    filePath,
+                    FileMode.CreateNew))
+                {
+                    await attachment.CopyToAsync(fileStream);
+                }
+
+                var contentType = extension switch
+                {
+                    ".pdf" => "application/pdf",
+                    ".png" => "image/png",
+                    ".jpg" => "image/jpeg",
+                    ".jpeg" => "image/jpeg",
+                    ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    ".xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    _ => "application/octet-stream"
+                };
+
+                _context.DofAttachments.Add(new DofAttachment
+                {
+                    DofRecordId = record.Id,
+                    OriginalFileName = originalFileName,
+                    StoredFileName = storedFileName,
+                    ContentType = contentType,
+                    FileSize = attachment.Length,
+                    UploadedByUserId = currentUser.Id,
+                    UploadedAt = DateTime.UtcNow
+                });
+            }
+
             await _context.SaveChangesAsync();
 
             TempData["SuccessMessage"] = $"{record.DofNumber} numaralı DÖF kaydı oluşturuldu ve kalite onayına gönderildi.";
