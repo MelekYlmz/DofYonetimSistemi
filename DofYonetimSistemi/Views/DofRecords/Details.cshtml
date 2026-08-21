@@ -903,8 +903,122 @@
                     </div>
                 </div>
             }
+     
+            @if (Model.Status == DofStatus.ClosureApprovalPending)
+            {
+                <div class="card shadow-sm border-danger mt-4">
+                    <div class="card-header fw-semibold">
+                        DÖF Kapatma Onayı
+                    </div>
+
+                    <div class="card-body">
+                        <div class="alert alert-warning">
+                            <div class="fw-semibold mb-1">
+                                Kapatma onayı bekleniyor
+                            </div>
+
+                            <div>
+                                Aksiyonların tamamlandığını ve sorunun giderildiğini
+                                kontrol ederek kapatma kararını veriniz.
+                            </div>
+                        </div>
+
+                        <form asp-action="ApproveClosure"
+                              method="post">
+
+                            @Html.AntiForgeryToken()
+
+                            <input type="hidden"
+                                   name="DofRecordId"
+                                   value="@Model.Id" />
+
+                            <div class="mb-3">
+                                <label class="form-label"
+                                       for="closureNote">
+                                    Kapatma Açıklaması
+                                </label>
+
+                                <textarea id="closureNote"
+                                      name="ClosureNote"
+                                      class="form-control"
+                                      rows="5"
+                                      maxlength="2000"
+                                      required
+                                      placeholder="Yapılan aksiyonların sonucunu ve DÖF'ün neden kapatılmaya uygun olduğunu açıklayınız."></textarea>
+
+                                <small class="text-muted">
+                                    Sorunun giderildiğini ve uygulanan aksiyonların
+                                    sonucunu açıklayınız.
+                                </small>
+                            </div>
+
+                            <button type="submit"
+                                    class="btn btn-danger w-100">
+                                ✓ DÖF’ü Onayla ve Kapat
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            }
+
+            @if (Model.Status == DofStatus.Closed &&
+                        Model.ClosureApproval != null)
+            {
+                <div class="card shadow-sm border-danger mt-4">
+                    <div class="card-header fw-semibold">
+                        DÖF Kapatma Bilgisi
+                    </div>
+
+                    <div class="card-body">
+                        <div class="alert alert-danger">
+                            <div class="fw-semibold mb-1">
+                                ✓ DÖF süreci tamamlandı
+                            </div>
+
+                            <div>
+                                Bu DÖF kaydı değerlendirilerek kapatılmıştır.
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <small class="text-muted d-block mb-1">
+                                Kapatma Açıklaması
+                            </small>
+
+                            <div>
+                                @Model.ClosureApproval.ClosureNote
+                            </div>
+                        </div>
+
+                        <hr />
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <small class="text-muted d-block">
+                                    Onaylayan
+                                </small>
+
+                                <span class="fw-semibold">
+                                    @Model.ClosureApproval.ApprovedByUser.FullName
+                                </span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <small class="text-muted d-block">
+                                    Kapatılma Tarihi
+                                </small>
+
+                                <span class="fw-semibold">
+                                    @Model.ClosureApproval.ApprovedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+            
             @if (Model.TemporaryMeasureRequired == true)
-                @if (Model.Status == DofStatus.TemporaryActionPending &&
+            @if (Model.Status == DofStatus.TemporaryActionPending &&
                             Model.TemporaryMeasureRequired != null)
                 {
                     var canFinishTemporaryMeasureStage =

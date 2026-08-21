@@ -42,6 +42,7 @@ namespace DofYonetimSistemi.Data
         public DbSet<SolutionTeamAssignment> SolutionsTeams { get; set; } = null!;
         public DbSet<RootCauseAnalysis> RootCauseAnalyses { get; set; } = null!;
         public DbSet<ActionPlanItem> ActionPlanItems { get; set; } = null!;
+        public DbSet<DofClosureApproval> DofClosureApprovals { get; set; } = null!;
         public DbSet<TemporaryMeasure> TemporaryMeasures { get; set; } = null!;
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -264,6 +265,19 @@ namespace DofYonetimSistemi.Data
                 .HasForeignKey(x => x.CompletedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // Bir DÖF kaydının yalnızca bir kapatma onayı olabilir.
+            modelBuilder.Entity<DofClosureApproval>()
+                .HasOne(x => x.DofRecord)
+                .WithOne(x => x.ClosureApproval)
+                .HasForeignKey<DofClosureApproval>(x => x.DofRecordId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Kapatma onayını veren kullanıcı bağlantısı.
+            modelBuilder.Entity<DofClosureApproval>()
+                .HasOne(x => x.ApprovedByUser)
+                .WithMany()
+                .HasForeignKey(x => x.ApprovedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             //Bu ilişki, geçici önlemin gerekli olup olmadığı
             //kararını veren kullanıcıyı bağlar.

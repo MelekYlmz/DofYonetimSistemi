@@ -84,6 +84,39 @@ namespace DofYonetimSistemi.Migrations
                     b.ToTable("ActionPlanItems");
                 });
 
+            modelBuilder.Entity("DofYonetimSistemi.Models.Dof.DofClosureApproval", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("ApprovedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ApprovedByUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ClosureNote")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("DofRecordId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApprovedByUserId");
+
+                    b.HasIndex("DofRecordId")
+                        .IsUnique();
+
+                    b.ToTable("DofClosureApprovals");
+                });
+
             modelBuilder.Entity("DofYonetimSistemi.Models.Dof.DofDepartmentAssignment", b =>
                 {
                     b.Property<int>("Id")
@@ -943,6 +976,25 @@ namespace DofYonetimSistemi.Migrations
                     b.Navigation("ResponsibleUser");
                 });
 
+            modelBuilder.Entity("DofYonetimSistemi.Models.Dof.DofClosureApproval", b =>
+                {
+                    b.HasOne("DofYonetimSistemi.Models.Identity.ApplicationUser", "ApprovedByUser")
+                        .WithMany()
+                        .HasForeignKey("ApprovedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DofYonetimSistemi.Models.Dof.DofRecord", "DofRecord")
+                        .WithOne("ClosureApproval")
+                        .HasForeignKey("DofYonetimSistemi.Models.Dof.DofClosureApproval", "DofRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ApprovedByUser");
+
+                    b.Navigation("DofRecord");
+                });
+
             modelBuilder.Entity("DofYonetimSistemi.Models.Dof.DofDepartmentAssignment", b =>
                 {
                     b.HasOne("DofYonetimSistemi.Models.Identity.ApplicationUser", "AssignedByUser")
@@ -1286,6 +1338,8 @@ namespace DofYonetimSistemi.Migrations
             modelBuilder.Entity("DofYonetimSistemi.Models.Dof.DofRecord", b =>
                 {
                     b.Navigation("ActionPlanItems");
+
+                    b.Navigation("ClosureApproval");
 
                     b.Navigation("DepartmentAssignments");
 

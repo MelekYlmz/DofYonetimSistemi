@@ -39,6 +39,14 @@
         "ActionPlans",
         StringComparison.OrdinalIgnoreCase);
 
+    var isClosureProcesses = string.IsNullOrEmpty(currentArea)
+    && currentController.Equals(
+        "DofRecords",
+        StringComparison.OrdinalIgnoreCase)
+    && currentAction.Equals(
+        "ClosureProcesses",
+        StringComparison.OrdinalIgnoreCase);
+
     var isDofRecords = string.IsNullOrEmpty(currentArea)
        && currentController.Equals(
            "DofRecords",
@@ -48,7 +56,8 @@
        && !isTemporaryMeasures
        && !isSolutionTeamAssignments
        && !isRootCauseAnalyses
-       && !isActionPlans;
+       && !isActionPlans
+       && !isClosureProcesses;
 
 
     var isUserManagement = currentArea.Equals("Admin", StringComparison.OrdinalIgnoreCase)
@@ -96,15 +105,23 @@
                        asp-action="RootCauseAnalyses">
                         <i>⌕</i>
                         Kök Neden Analizi
-                        <a class="@(isActionPlans ? "active" : null)"
-                           asp-area=""
-                           asp-controller="DofRecords"
-                           asp-action="ActionPlans">
-                            <i>☷</i>
-                            Aksiyon Planları
-                        </a> 
-                      </a>
-                        <a class="coming" href="#"><i>○</i>Kapatma İşlemleri<em>Yakında</em></a>
+                    </a>
+
+                    <a class="@(isActionPlans ? "active" : null)"
+                       asp-area=""
+                       asp-controller="DofRecords"
+                       asp-action="ActionPlans">
+                        <i>☷</i>
+                        Aksiyon Planları
+                    </a>
+
+                    <a class="@(isClosureProcesses ? "active" : null)"
+                       asp-area=""
+                       asp-controller="DofRecords"
+                       asp-action="ClosureProcesses">
+                        <i>○</i>
+                        Kapatma İşlemleri
+                    </a>
                     <span class="sidebar-label">YÖNETİM</span>
                     <a class="@(isUserManagement ? "active" : null)" asp-area="Admin" asp-controller="Users" asp-action="Index"><i>♙</i>Kullanıcı Yönetimi</a>
                     <a class="coming" href="#"><i>▥</i>Raporlar<em>Yakında</em></a>

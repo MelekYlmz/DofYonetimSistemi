@@ -79,6 +79,9 @@ namespace DofYonetimSistemi.Models.Dof
         //Burada koleksiyon kullanmamızın nedeni, bir DÖF’e birden fazla aksiyon eklenebilmesidir
         public ICollection<ActionPlanItem> ActionPlanItems { get; set; } = new List<ActionPlanItem>();
 
+        // Bir DÖF kaydının bir kapatma onayı olabilir.
+        public DofClosureApproval? ClosureApproval { get; set; }
+
 
         [Display(Name = "Geçici Önlem Gerekli mi?")]
         public bool? TemporaryMeasureRequired { get; set; }

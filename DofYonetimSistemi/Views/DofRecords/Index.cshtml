@@ -10,6 +10,48 @@
     ViewData["Title"] = "DÖF Kayıtları";
 }
 
+<style>
+    .closed-dof-row > td {
+        background-color: #fff1f2 !important;
+    }
+
+    .closed-dof-row:hover > td {
+        background-color: #ffe4e6 !important;
+    }
+
+    .closed-dof-row > td:first-child {
+        border-left: 4px solid #dc6872;
+    }
+
+    .completed-status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 9px;
+        color: #a61b29;
+        background-color: #ffdfe2;
+        border: 1px solid #f2a8af;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .rejected-status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 9px;
+        color: #8f1723;
+        background-color: #ffdfe2;
+        border: 1px solid #eb9ca4;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+</style>
+
 <div class="container-fluid py-4">
     <div class="d-flex justify-content-between align-items-center mb-4"><div><h2 class="mb-1">DÖF Kayıtları</h2><p class="text-muted mb-0">Kayıtları ve bulundukları süreç aşamasını izleyin.</p></div><div class="d-flex gap-2"><a asp-action="QualityApprovals" class="btn btn-outline-primary">Kalite Onayları</a><a asp-action="Create" class="btn btn-primary">+ Yeni DÖF Oluştur</a></div></div>
     @if (TempData["SuccessMessage"] != null)
@@ -38,8 +80,71 @@
                     {
                         <tr><td colspan="8" class="text-center text-muted py-5">Henüz kriterlere uygun DÖF kaydı bulunmuyor.</td></tr>
                     }
-                    @foreach (var item in Model){
-                        <tr><td class="fw-semibold">@item.DofNumber</td><td>@item.Title</td><td>@item.Company.Name<br /><small class="text-muted">@item.ProductionSite.Name</small></td><td>@item.Department.Name</td><td>@item.DetectionDate.ToString("dd.MM.yyyy")</td><td><span class="badge @StatusClass(item.Status)">@StatusText(item.Status)</span></td><td>@item.CreatedByUser.FullName</td><td><a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">İncele</a></td></tr>
+                    @foreach (var item in Model)
+                    {
+                        var isClosedRecord =
+                        item.Status == DofStatus.Closed ||
+                        item.Status == DofStatus.Rejected;
+
+                        <tr class="@(isClosedRecord ? "closed-dof-row" : null)">
+                            <td class="fw-semibold">
+                                @item.DofNumber
+                            </td>
+
+                            <td>
+                                @item.Title
+                            </td>
+
+                            <td>
+                                @item.Company.Name
+                                <br />
+
+                                <small class="text-muted">
+                                    @item.ProductionSite.Name
+                                </small>
+                            </td>
+
+                            <td>
+                                @item.Department.Name
+                            </td>
+
+                            <td>
+                                @item.DetectionDate.ToString("dd.MM.yyyy")
+                            </td>
+
+                            <td>
+                                @if (item.Status == DofStatus.Closed)
+                                {
+                                    <span class="completed-status-badge">
+                                        ✓ Tamamlandı
+                                    </span>
+                                }
+                                else if (item.Status == DofStatus.Rejected)
+                                {
+                                    <span class="rejected-status-badge">
+                                        ✕ Reddedildi · Otomatik Kapatıldı
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge @StatusClass(item.Status)">
+                                        @StatusText(item.Status)
+                                    </span>
+                                }
+                            </td>
+
+                            <td>
+                                @item.CreatedByUser.FullName
+                            </td>
+
+                            <td>
+                                <a asp-action="Details"
+                                   asp-route-id="@item.Id"
+                                   class="btn btn-sm btn-outline-secondary">
+                                    İncele
+                                </a>
+                            </td>
+                        </tr>
                     }
                 </tbody>
             </table>

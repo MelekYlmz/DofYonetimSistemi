@@ -1,0 +1,229 @@
+﻿@using DofYonetimSistemi.Models.Dof
+@model IEnumerable<DofRecord>
+
+@{
+    ViewData["Title"] = "Kapatma İşlemleri";
+
+    var pendingRecords = Model
+        .Where(x => x.Status == DofStatus.ClosureApprovalPending)
+        .ToList();
+
+    var closedRecords = Model
+        .Where(x => x.Status == DofStatus.Closed)
+        .ToList();
+}
+
+<style>
+    .closed-record-row > td {
+        background-color: #fff1f2 !important;
+    }
+
+    .closed-record-row:hover > td {
+        background-color: #ffe4e6 !important;
+    }
+
+    .closed-record-row > td:first-child {
+        border-left: 4px solid #dc6872;
+    }
+
+    .closed-status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        color: #a61b29;
+        background-color: #ffdfe2;
+        border: 1px solid #f2a8af;
+        border-radius: 20px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .pending-status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        color: #8a5b00;
+        background-color: #fff4d6;
+        border: 1px solid #f0cf77;
+        border-radius: 20px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+</style>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1">Kapatma İşlemleri</h2>
+
+            <p class="text-muted mb-0">
+                Kapatma onayı bekleyen ve tamamlanan DÖF kayıtlarını yönetin.
+            </p>
+        </div>
+
+        <a asp-action="Index"
+           class="btn btn-outline-secondary">
+            Tüm DÖF Kayıtları
+        </a>
+    </div>
+
+    <div class="d-flex align-items-center gap-2 mb-3">
+        <h4 class="mb-0">Kapatma Onayı Bekleyenler</h4>
+
+        <span class="badge bg-warning text-dark">
+            @pendingRecords.Count kayıt
+        </span>
+    </div>
+
+    @if (!pendingRecords.Any())
+    {
+        <div class="alert alert-info">
+            Kapatma onayı bekleyen DÖF kaydı bulunmuyor.
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm mb-5">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>DÖF No</th>
+                            <th>Başlık</th>
+                            <th>Şirket / Üretim Yeri</th>
+                            <th>Departman</th>
+                            <th>Onaya Gönderilme Tarihi</th>
+                            <th>Durum</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var item in pendingRecords)
+                        {
+                            <tr>
+                                <td class="fw-semibold">
+                                    @item.DofNumber
+                                </td>
+
+                                <td>@item.Title</td>
+
+                                <td>
+                                    @item.Company.Name
+                                    <br />
+
+                                    <small class="text-muted">
+                                        @item.ProductionSite.Name
+                                    </small>
+                                </td>
+
+                                <td>@item.Department.Name</td>
+
+                                <td>
+                                    @((item.UpdatedAt ?? item.CreatedAt)
+                                                                .ToLocalTime()
+                                                                .ToString("dd.MM.yyyy HH:mm"))
+                        </td>
+
+                                <td>
+                                    <span class="pending-status-badge">
+                                        ◷ Kapatma Onayı Bekliyor
+                                    </span>
+                                </td>
+
+                                <td class="text-end">
+                                    <a asp-action="Details"
+                                       asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-primary">
+                                        Kapatma Onayını İncele
+                                    </a>
+                                </td>
+                            </tr>
+                                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    <div class="d-flex align-items-center gap-2 mb-3">
+        <h4 class="mb-0">Kapatılan DÖF’ler</h4>
+
+        <span class="badge bg-secondary">
+            @closedRecords.Count kayıt
+        </span>
+    </div>
+
+    @if (!closedRecords.Any())
+    {
+        <div class="alert alert-light border">
+            Henüz kapatılmış DÖF kaydı bulunmuyor.
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>DÖF No</th>
+                            <th>Başlık</th>
+                            <th>Şirket / Üretim Yeri</th>
+                            <th>Departman</th>
+                            <th>Kapatılma Tarihi</th>
+                            <th>Sonuç</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var item in closedRecords)
+                        {
+                            <tr class="closed-record-row">
+                                <td class="fw-semibold">
+                                    @item.DofNumber
+                                </td>
+
+                                <td>@item.Title</td>
+
+                                <td>
+                                    @item.Company.Name
+                                    <br />
+
+                                    <small class="text-muted">
+                                        @item.ProductionSite.Name
+                                    </small>
+                                </td>
+
+                                <td>@item.Department.Name</td>
+
+                                <td>
+                                    @((item.UpdatedAt ?? item.CreatedAt)
+                                                                .ToLocalTime()
+                                                                .ToString("dd.MM.yyyy HH:mm"))
+                        </td>
+
+                                <td>
+                                    <span class="closed-status-badge">
+                                        ✓ Tamamlandı
+                                    </span>
+                                </td>
+
+                                <td class="text-end">
+                                    <a asp-action="Details"
+                                       asp-route-id="@item.Id"
+                                       class="btn btn-sm btn-outline-danger">
+                                        Detayı Gör
+                                    </a>
+                                </td>
+                            </tr>
+                                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

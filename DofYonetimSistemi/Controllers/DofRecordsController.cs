@@ -76,6 +76,8 @@ namespace DofYonetimSistemi.Controllers
                     .ThenInclude(x => x.CreatedByUser)
                 .Include(x => x.ActionPlanItems)
                     .ThenInclude(x => x.CompletedByUser)
+                .Include(x => x.ClosureApproval)
+                     .ThenInclude(x => x.ApprovedByUser)
                 .Include(x => x.TemporaryMeasureDecisionByUser)
                 .Include(x => x.TemporaryMeasures)
                     .ThenInclude(x => x.ResponsibleUser)
@@ -272,6 +274,27 @@ namespace DofYonetimSistemi.Controllers
                 .Include(x => x.Department)
                 .Include(x => x.ActionPlanItems)
                 .OrderBy(x => x.UpdatedAt ?? x.CreatedAt)
+                .ToListAsync();
+
+            return View(records);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ClosureProcesses()
+        {
+            var records = await _context.DofRecords
+                .AsNoTracking()
+                .Where(x =>
+                    x.Status == DofStatus.ClosureApprovalPending ||
+                    x.Status == DofStatus.Closed)
+                .Include(x => x.Company)
+                .Include(x => x.ProductionSite)
+                .Include(x => x.Department)
+                .Include(x => x.CreatedByUser)
+                .OrderBy(x =>
+                    x.Status == DofStatus.ClosureApprovalPending ? 0 : 1)
+                .ThenByDescending(x =>
+                    x.UpdatedAt ?? x.CreatedAt)
                 .ToListAsync();
 
             return View(records);
@@ -833,6 +856,85 @@ namespace DofYonetimSistemi.Controllers
             return RedirectToAction(
                 nameof(Details),
                 new { id = record.Id });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ApproveClosure(ApproveDofClosureViewModel model)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+
+            if (currentUser == null || !currentUser.IsActive)
+                return Forbid();
+
+            var record = await _context.DofRecords
+                .Include(x => x.ClosureApproval)
+                .FirstOrDefaultAsync(x => x.Id == model.DofRecordId);
+
+            if (record == null)
+                return NotFound();
+
+            if (record.Status != DofStatus.ClosureApprovalPending)
+            {
+                TempData["ErrorMessage"] =
+                    "Bu DÖF kapatma onayı aşamasında değildir.";
+
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = record.Id });
+            }
+
+            if (record.ClosureApproval != null)
+            {
+                TempData["ErrorMessage"] =
+                    "Bu DÖF için daha önce kapatma onayı verilmiştir.";
+
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = record.Id });
+            }
+
+            if (string.IsNullOrWhiteSpace(model.ClosureNote))
+            {
+                ModelState.AddModelError(
+                    nameof(model.ClosureNote),
+                    "Kapatma açıklaması zorunludur.");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                var errorMessage = ModelState.Values
+                    .SelectMany(x => x.Errors)
+                    .Select(x => x.ErrorMessage)
+                    .FirstOrDefault();
+
+                TempData["ErrorMessage"] =
+                    errorMessage ?? "Kapatma bilgileri geçerli değildir.";
+
+                return RedirectToAction(
+                    nameof(Details),
+                    new { id = record.Id });
+            }
+
+            var closureApproval = new DofClosureApproval
+            {
+                DofRecordId = record.Id,
+                ClosureNote = model.ClosureNote.Trim(),
+                ApprovedByUserId = currentUser.Id,
+                ApprovedAt = DateTime.UtcNow
+            };
+
+            _context.DofClosureApprovals.Add(closureApproval);
+
+            record.Status = DofStatus.Closed;
+            record.UpdatedAt = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] =
+                $"{record.DofNumber} başarıyla kapatıldı.";
+
+            return RedirectToAction(nameof(ClosureProcesses));
         }
 
 
