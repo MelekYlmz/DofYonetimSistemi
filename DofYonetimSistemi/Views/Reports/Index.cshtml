@@ -1,0 +1,357 @@
+﻿@using DofYonetimSistemi.Models.Dof
+@model IEnumerable<DofRecord>
+
+@{
+    ViewData["Title"] = "Raporlar";
+
+    var records = Model.ToList();
+
+    var completedCount = records.Count(x =>
+        x.Status == DofStatus.Closed);
+
+    var rejectedCount = records.Count(x =>
+        x.Status == DofStatus.Rejected);
+
+    var selectedResult = ViewBag.Result is DofStatus reportStatus
+        ? reportStatus
+        : (DofStatus?)null;
+
+    string? currentSearch = ViewBag.Search as string;
+}
+
+<style>
+    .report-summary-card {
+        height: 100%;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+        background-color: #ffffff;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+    }
+
+    .report-summary-icon {
+        width: 46px;
+        height: 46px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        font-size: 21px;
+        font-weight: 700;
+    }
+
+    .report-icon-all {
+        color: #1d4ed8;
+        background-color: #dbeafe;
+    }
+
+    .report-icon-completed {
+        color: #15803d;
+        background-color: #dcfce7;
+    }
+
+    .report-icon-rejected {
+        color: #b91c1c;
+        background-color: #fee2e2;
+    }
+
+    .report-result-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-radius: 20px;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .report-result-completed {
+        color: #166534;
+        background-color: #dcfce7;
+        border: 1px solid #86efac;
+    }
+
+    .report-result-rejected {
+        color: #991b1b;
+        background-color: #fee2e2;
+        border: 1px solid #fca5a5;
+    }
+
+    .report-table tbody tr:hover td {
+        background-color: #f8fafc;
+    }
+
+    .report-view-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 7px 12px;
+        color: #1d4ed8;
+        background-color: #eff6ff;
+        border: 1px solid #bfdbfe;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: all 0.18s ease;
+    }
+
+        .report-view-button:hover {
+            color: #ffffff;
+            background-color: #2563eb;
+            border-color: #2563eb;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.18);
+        }
+</style>
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <h2 class="mb-1">DÖF Raporları</h2>
+
+            <p class="text-muted mb-0">
+                Tamamlanan ve reddedilerek kapatılan DÖF kayıtlarını inceleyin.
+            </p>
+        </div>
+
+        <a asp-controller="DofRecords"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            Tüm DÖF Kayıtları
+        </a>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="report-summary-card p-3">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="report-summary-icon report-icon-all">
+                        ▥
+                    </span>
+
+                    <div>
+                        <small class="text-muted d-block">
+                            Toplam Rapor
+                        </small>
+
+                        <span class="fs-4 fw-bold">
+                            @records.Count
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="report-summary-card p-3">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="report-summary-icon report-icon-completed">
+                        ✓
+                    </span>
+
+                    <div>
+                        <small class="text-muted d-block">
+                            Tamamlanan DÖF
+                        </small>
+
+                        <span class="fs-4 fw-bold">
+                            @completedCount
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="report-summary-card p-3">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="report-summary-icon report-icon-rejected">
+                        ×
+                    </span>
+
+                    <div>
+                        <small class="text-muted d-block">
+                            Reddedilen DÖF
+                        </small>
+
+                        <span class="fs-4 fw-bold">
+                            @rejectedCount
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form asp-controller="Reports"
+                  asp-action="Index"
+                  method="get"
+                  class="row g-3 align-items-end">
+
+                <div class="col-lg-6">
+                    <label class="form-label">
+                        DÖF Ara
+                    </label>
+
+                    <input type="text"
+                           name="search"
+                           value="@currentSearch"
+                           class="form-control"
+                           placeholder="DÖF numarası veya başlık..." />
+                </div>
+
+                <div class="col-lg-3">
+                    <label class="form-label">
+                        Rapor Sonucu
+                    </label>
+
+                    <select name="result"
+                            class="form-select">
+
+                        <option value="">
+                            Tüm raporlar
+                        </option>
+
+                        <option value="Closed"
+                                selected="@(selectedResult == DofStatus.Closed ? "selected" : null)">
+                            Tamamlananlar
+                        </option>
+
+                        <option value="Rejected"
+                                selected="@(selectedResult == DofStatus.Rejected ? "selected" : null)">
+                            Reddedilenler
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-lg-3">
+                    <div class="d-flex gap-2">
+                        <button type="submit"
+                                class="btn btn-primary flex-grow-1">
+                            Filtrele
+                        </button>
+
+                        <a asp-controller="Reports"
+                           asp-action="Index"
+                           class="btn btn-outline-secondary">
+                            Temizle
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (!records.Any())
+    {
+        <div class="alert alert-light border">
+            Seçilen ölçütlere uygun DÖF raporu bulunamadı.
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="table-responsive">
+                <table class="table report-table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>DÖF Numarası</th>
+                            <th>Başlık</th>
+                            <th>Şirket / Üretim Yeri</th>
+                            <th>Departman</th>
+                            <th>Oluşturan</th>
+                            <th>Rapor Tarihi</th>
+                            <th>Sonuç</th>
+                            <th class="text-end">İşlem</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var item in records)
+                        {
+                            var rejectionDecision = item.QualityApprovals
+                            .Where(x =>
+                            x.Decision ==
+                            QualityApprovalDecision.Rejected)
+                            .OrderByDescending(x => x.DecidedAt)
+                            .FirstOrDefault();
+
+                            DateTime? reportDate =
+                            item.Status == DofStatus.Closed
+                            ? item.ClosureApproval?.ApprovedAt
+                            : rejectionDecision?.DecidedAt;
+
+                            <tr>
+                                <td class="fw-semibold">
+                                    @item.DofNumber
+                                </td>
+
+                                <td>
+                                    <div class="fw-semibold">
+                                        @item.Title
+                                    </div>
+
+                                    <small class="text-muted">
+                                        @item.DofType
+                                    </small>
+                                </td>
+
+                                <td>
+                                    @item.Company.Name
+
+                                    <br />
+
+                                    <small class="text-muted">
+                                        @item.ProductionSite.Name
+                                    </small>
+                                </td>
+
+                                <td>
+                                    @item.Department.Name
+                                </td>
+
+                                <td>
+                                    @item.CreatedByUser.FullName
+                                </td>
+
+                                <td>
+                                    @(reportDate?.ToLocalTime().ToString("dd.MM.yyyy HH:mm") ?? "-")
+                        </td>
+
+                                <td>
+                            @if (item.Status == DofStatus.Closed)
+                                    {
+                                        <span class="report-result-badge
+                                                                 report-result-completed">
+                                            ✓ Tamamlandı
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="report-result-badge
+                                                                 report-result-rejected">
+                                            × Reddedildi
+                                        </span>
+                                    }
+                                </td>
+
+                                <td class="text-end">
+                                    <a asp-controller="Reports"
+                                       asp-action="Details"
+                                       asp-route-id="@item.Id"
+                                       class="report-view-button">
+                                        Raporu Gör
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

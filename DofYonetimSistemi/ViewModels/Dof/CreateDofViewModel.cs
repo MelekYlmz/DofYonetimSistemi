@@ -51,6 +51,9 @@ namespace DofYonetimSistemi.ViewModels.Dof
         public string Description { get; set; } = string.Empty;
 
         [Display(Name = "Ek Dosyalar")]
+
+
+        //birden fazla dosya yüklenebilmesi için List<IFormFile> kullanıyoruz
         public List<IFormFile> Attachments { get; set; } = new();
 
         public List<SelectListItem> Companies { get; set; } = new();

@@ -2,6 +2,9 @@ using DofYonetimSistemi.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using DofYonetimSistemi.Models.Identity;
+using QuestPDF.Infrastructure;
+
+QuestPDF.Settings.License = LicenseType.Evaluation; 
 
 var builder = WebApplication.CreateBuilder(args);
 

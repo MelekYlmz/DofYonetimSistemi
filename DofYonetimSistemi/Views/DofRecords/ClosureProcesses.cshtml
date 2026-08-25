@@ -16,30 +16,96 @@
 }
 
 <style>
-    .closed-record-row > td {
-        background-color: #fff1f2 !important;
+    .result-row > td {
+        background-color: #ffffff !important;
+        border-color: #e8edf3;
+        transition: background-color 0.16s ease;
     }
 
-    .closed-record-row:hover > td {
-        background-color: #ffe4e6 !important;
+    .result-row:hover > td {
+        background-color: #f8fafc !important;
     }
 
-    .closed-record-row > td:first-child {
-        border-left: 4px solid #dc6872;
+    .result-row-completed > td:first-child {
+        border-left: 3px solid #22c55e;
     }
 
-    .closed-status-badge {
+    .result-row-rejected > td:first-child {
+        border-left: 3px solid #ef4444;
+    }
+
+    .result-badge {
+        min-width: 112px;
+        height: 30px;
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 6px;
-        padding: 6px 10px;
-        color: #a61b29;
-        background-color: #ffdfe2;
-        border: 1px solid #f2a8af;
-        border-radius: 20px;
-        font-size: 13px;
+        padding: 5px 10px;
+        border: 1px solid;
+        border-radius: 8px;
+        font-size: 12.5px;
         font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
     }
+
+    .result-badge-symbol {
+        width: 16px;
+        height: 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .result-badge-completed {
+        color: #166534;
+        background-color: #f0fdf4;
+        border-color: #bbf7d0;
+    }
+
+        .result-badge-completed .result-badge-symbol {
+            color: #15803d;
+            background-color: #dcfce7;
+        }
+
+    .result-badge-rejected {
+        color: #991b1b;
+        background-color: #fef2f2;
+        border-color: #fecaca;
+    }
+
+        .result-badge-rejected .result-badge-symbol {
+            color: #b91c1c;
+            background-color: #fee2e2;
+        }
+
+    .result-detail-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 7px 11px;
+        color: #334155;
+        background-color: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font-size: 12.5px;
+        font-weight: 600;
+        line-height: 1;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: all 0.16s ease;
+    }
+
+        .result-detail-button:hover {
+            color: #ffffff;
+            background-color: #2563eb;
+            border-color: #2563eb;
+            box-shadow: 0 3px 8px rgba(37, 99, 235, 0.16);
+        }
 
     .pending-status-badge {
         display: inline-flex;
@@ -161,7 +227,7 @@
 
                                 <td>
                                     @((item.UpdatedAt ?? item.CreatedAt).ToLocalTime().ToString("dd.MM.yyyy HH:mm"))
-                        </td>
+                                </td>
 
                                 <td>
                                     <span class="pending-status-badge">
@@ -178,7 +244,7 @@
                                     </a>
                                 </td>
                             </tr>
-                                        }
+                        }
                     </tbody>
                 </table>
             </div>
@@ -186,8 +252,7 @@
     }
 
     <div class="d-flex align-items-center gap-2 mb-3">
-        <h4 class="mb-0">Kapatılan DÖF Kayıtları</h4>
-
+        <h4 class="mb-0">Sonuçlanan DÖF Kayıtları</h4>
         <span class="badge bg-secondary">
             @closedRecords.Count kayıt
         </span>
@@ -210,7 +275,7 @@
                             <th>Başlık</th>
                             <th>Şirket / Üretim Yeri</th>
                             <th>Departman</th>
-                            <th>Kapatılma Tarihi</th>
+                            <th>Sonuç Tarihi</th>
                             <th>Sonuç</th>
                             <th></th>
                         </tr>
@@ -219,10 +284,13 @@
                     <tbody>
                         @foreach (var item in closedRecords)
                         {
-                            <tr class="closed-record-row">
-                                <td class="fw-semibold">
-                                    @item.DofNumber
-                                </td>
+                            <tr class="result-row
+                                       @(item.Status == DofStatus.Closed
+                                                                               ? "result-row-completed"
+                                                                               : "result-row-rejected")">
+                        <td class="fw-semibold">
+                            @item.DofNumber
+                        </td>
 
                                 <td>@item.Title</td>
 
@@ -239,18 +307,30 @@
 
                                 <td>
                                     @((item.UpdatedAt ?? item.CreatedAt).ToLocalTime().ToString("dd.MM.yyyy HH:mm"))
-                        </td>
+                                </td>
 
                                 <td>
                             @if (item.Status == DofStatus.Closed)
                                     {
-                                        <span class="closed-status-badge">
-                                            ✓ Tamamlandı
+                                        <span class="result-badge
+                                         result-badge-completed">
+
+                                            <span class="result-badge-symbol">
+                                                ✓
+                                            </span>
+
+                                            Tamamlandı
                                         </span>
                                     }
                                     else if (item.Status == DofStatus.Rejected)
                                     {
-                                        <span class="badge bg-danger">
+                                        <span class="result-badge
+                                         result-badge-rejected">
+
+                                            <span class="result-badge-symbol">
+                                                ×
+                                            </span>
+
                                             Reddedildi
                                         </span>
                                     }
@@ -259,12 +339,12 @@
                                 <td class="text-end">
                                     <a asp-action="Details"
                                        asp-route-id="@item.Id"
-                                       class="btn btn-sm btn-outline-danger">
+                                       class="result-detail-button">
                                         Detayı Gör
                                     </a>
                                 </td>
                             </tr>
-                                        }
+                        }
                     </tbody>
                 </table>
             </div>
