@@ -285,12 +285,10 @@
                         @foreach (var item in closedRecords)
                         {
                             <tr class="result-row
-                                       @(item.Status == DofStatus.Closed
-                                                                               ? "result-row-completed"
-                                                                               : "result-row-rejected")">
-                        <td class="fw-semibold">
-                            @item.DofNumber
-                        </td>
+                                               @(item.Status == DofStatus.Closed ? "result-row-completed" : "result-row-rejected")">
+                                <td class="fw-semibold">
+                                    @item.DofNumber
+                                </td>
 
                                 <td>@item.Title</td>
 
@@ -310,10 +308,10 @@
                                 </td>
 
                                 <td>
-                            @if (item.Status == DofStatus.Closed)
+                                    @if (item.Status == DofStatus.Closed)
                                     {
                                         <span class="result-badge
-                                         result-badge-completed">
+                                                     result-badge-completed">
 
                                             <span class="result-badge-symbol">
                                                 ✓
@@ -325,7 +323,7 @@
                                     else if (item.Status == DofStatus.Rejected)
                                     {
                                         <span class="result-badge
-                                         result-badge-rejected">
+                                                     result-badge-rejected">
 
                                             <span class="result-badge-symbol">
                                                 ×
@@ -344,6 +342,8 @@
                                     </a>
                                 </td>
                             </tr>
+
+
                         }
                     </tbody>
                 </table>
