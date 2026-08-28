@@ -1,4 +1,4 @@
-<div align="center">
+
 
 DÖF Yönetim Sistemi
 
@@ -8,7 +8,7 @@ Uygunsuzlukların kayıt altına alınmasını ve DÖF süreçlerinin uçtan uca
 
 
 
-</div>
+
 
 📌 Proje Hakkında
 
